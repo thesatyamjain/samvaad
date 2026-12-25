@@ -14,6 +14,7 @@ import {
   AlertCircle,
   Copy,
   Check,
+  ChevronDown,
 } from "lucide-react";
 import {
   LANGUAGES,
@@ -27,6 +28,138 @@ import type { DialogueTurn } from "@/lib/sarvam";
 interface AudioTurn extends DialogueTurn {
   audioBase64?: string;
   modelUsed?: string;
+}
+
+interface SelectOption {
+  value: string;
+  label: string;
+  hint?: string;
+}
+
+function RibbonSelect({
+  id,
+  labelId,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  labelId: string;
+  value: string;
+  options: SelectOption[];
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const selected = options.find((o) => o.value === value) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) {
+        setOpen(true);
+        return;
+      }
+      const idx = options.findIndex((o) => o.value === value);
+      const next =
+        e.key === "ArrowDown"
+          ? (idx + 1) % options.length
+          : (idx - 1 + options.length) % options.length;
+      onChange(options[next].value);
+    }
+  };
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        id={id}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-labelledby={labelId}
+        onClick={() => setOpen((prev) => !prev)}
+        onKeyDown={handleTriggerKeyDown}
+        className={`w-full min-h-[44px] ribbon-well px-3 py-2.5 text-base sm:text-sm text-[var(--color-ink)] flex items-center justify-between gap-2 text-left cursor-pointer transition-[border-color] duration-[var(--dur-micro)] ${
+          open ? "border-[var(--color-focus)]" : ""
+        }`}
+      >
+        <span className="truncate">
+          {selected.label}
+          {selected.hint ? (
+            <span className="text-[var(--color-muted)]"> ({selected.hint})</span>
+          ) : null}
+        </span>
+        <ChevronDown
+          className={`h-4 w-4 text-[var(--color-muted)] shrink-0 transition-transform duration-[var(--dur-micro)] ${
+            open ? "rotate-180 text-[var(--color-accent)]" : ""
+          }`}
+          strokeWidth={1.75}
+        />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-labelledby={labelId}
+          className="absolute left-0 right-0 mt-1.5 z-[var(--z-dropdown)] max-h-64 overflow-y-auto rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] shadow-[var(--edge-light),var(--shadow-panel)] p-1 space-y-0.5"
+        >
+          {options.map((opt) => {
+            const isSelected = opt.value === value;
+            return (
+              <li key={opt.value} role="option" aria-selected={isSelected}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                  className={`w-full min-h-[42px] px-3 py-2 rounded-[6px] text-sm flex items-center justify-between gap-2 text-left cursor-pointer transition-[background-color,color] duration-[var(--dur-micro)] ${
+                    isSelected
+                      ? "bg-[var(--color-accent-soft)] text-[var(--color-ink)] font-medium"
+                      : "text-[var(--color-ink-2)] hover:bg-[var(--color-paper-3)] hover:text-[var(--color-ink)]"
+                  }`}
+                >
+                  <span className="truncate">
+                    {opt.label}
+                    {opt.hint ? (
+                      <span className="text-[var(--color-muted)] font-normal">
+                        {" "}
+                        ({opt.hint})
+                      </span>
+                    ) : null}
+                  </span>
+                  {isSelected && (
+                    <Check
+                      className="h-3.5 w-3.5 text-[var(--color-accent)] shrink-0"
+                      strokeWidth={2}
+                    />
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 export default function SamvaadStudio() {
@@ -483,87 +616,89 @@ export default function SamvaadStudio() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label
+                    id="studio-language-label"
                     htmlFor="studio-language"
                     className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
                   >
                     Language
                   </label>
-                  <select
+                  <RibbonSelect
                     id="studio-language"
+                    labelId="studio-language-label"
                     value={languageCode}
-                    onChange={(e) => setLanguageCode(e.target.value)}
-                    className="w-full min-h-[44px] ribbon-well px-3 py-2.5 text-base sm:text-sm text-[var(--color-ink)] cursor-pointer"
-                  >
-                    {LANGUAGES.map((l) => (
-                      <option key={l.code} value={l.code}>
-                        {l.label} ({l.nativeLabel})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setLanguageCode}
+                    options={LANGUAGES.map((l) => ({
+                      value: l.code,
+                      label: l.label,
+                      hint: l.nativeLabel,
+                    }))}
+                  />
                 </div>
 
                 <div>
                   <label
+                    id="studio-tone-label"
                     htmlFor="studio-tone"
                     className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
                   >
                     Tone
                   </label>
-                  <select
+                  <RibbonSelect
                     id="studio-tone"
+                    labelId="studio-tone-label"
                     value={tone}
-                    onChange={(e) => setTone(e.target.value as StoryPreset["tone"])}
-                    className="w-full min-h-[44px] ribbon-well px-3 py-2.5 text-base sm:text-sm text-[var(--color-ink)] cursor-pointer"
-                  >
-                    <option value="engaging">Engaging</option>
-                    <option value="debate">Friendly Debate</option>
-                    <option value="storytelling">Storytelling</option>
-                    <option value="educational">Educational</option>
-                  </select>
+                    onChange={(v) => setTone(v as StoryPreset["tone"])}
+                    options={[
+                      { value: "engaging", label: "Engaging" },
+                      { value: "debate", label: "Friendly Debate" },
+                      { value: "storytelling", label: "Storytelling" },
+                      { value: "educational", label: "Educational" },
+                    ]}
+                  />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label
+                    id="studio-host-a-label"
                     htmlFor="studio-host-a"
                     className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
                   >
                     Host A voice
                   </label>
-                  <select
+                  <RibbonSelect
                     id="studio-host-a"
+                    labelId="studio-host-a-label"
                     value={hostASpeaker}
-                    onChange={(e) => setHostASpeaker(e.target.value)}
-                    className="w-full min-h-[44px] ribbon-well px-3 py-2.5 text-base sm:text-sm text-[var(--color-ink)] cursor-pointer"
-                  >
-                    {SPEAKERS.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} ({s.role})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setHostASpeaker}
+                    options={SPEAKERS.map((s) => ({
+                      value: s.id,
+                      label: s.name,
+                      hint: s.role,
+                    }))}
+                  />
                 </div>
 
                 <div>
                   <label
+                    id="studio-host-b-label"
                     htmlFor="studio-host-b"
                     className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
                   >
                     Host B voice
                   </label>
-                  <select
+                  <RibbonSelect
                     id="studio-host-b"
+                    labelId="studio-host-b-label"
                     value={hostBSpeaker}
-                    onChange={(e) => setHostBSpeaker(e.target.value)}
-                    className="w-full min-h-[44px] ribbon-well px-3 py-2.5 text-base sm:text-sm text-[var(--color-ink)] cursor-pointer"
-                  >
-                    {SPEAKERS.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} ({s.role})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setHostBSpeaker}
+                    options={SPEAKERS.map((s) => ({
+                      value: s.id,
+                      label: s.name,
+                      hint: s.role,
+                    }))}
+                  />
                 </div>
               </div>
 
@@ -813,44 +948,44 @@ export default function SamvaadStudio() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label
+                    id="lab-lang-label"
                     htmlFor="lab-lang"
                     className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
                   >
                     Language
                   </label>
-                  <select
+                  <RibbonSelect
                     id="lab-lang"
+                    labelId="lab-lang-label"
                     value={labLang}
-                    onChange={(e) => setLabLang(e.target.value)}
-                    className="w-full min-h-[44px] ribbon-well px-3 py-2.5 text-base sm:text-sm text-[var(--color-ink)] cursor-pointer"
-                  >
-                    {LANGUAGES.map((l) => (
-                      <option key={l.code} value={l.code}>
-                        {l.label} ({l.nativeLabel})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setLabLang}
+                    options={LANGUAGES.map((l) => ({
+                      value: l.code,
+                      label: l.label,
+                      hint: l.nativeLabel,
+                    }))}
+                  />
                 </div>
 
                 <div>
                   <label
+                    id="lab-speaker-label"
                     htmlFor="lab-speaker"
                     className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
                   >
                     Speaker Persona
                   </label>
-                  <select
+                  <RibbonSelect
                     id="lab-speaker"
+                    labelId="lab-speaker-label"
                     value={labSpeaker}
-                    onChange={(e) => setLabSpeaker(e.target.value)}
-                    className="w-full min-h-[44px] ribbon-well px-3 py-2.5 text-base sm:text-sm text-[var(--color-ink)] cursor-pointer"
-                  >
-                    {SPEAKERS.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} ({s.role})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setLabSpeaker}
+                    options={SPEAKERS.map((s) => ({
+                      value: s.id,
+                      label: s.name,
+                      hint: s.role,
+                    }))}
+                  />
                 </div>
 
                 <div>

@@ -1,0 +1,31 @@
+# Katha Studio — Multilingual AI Audio & Voice Lab
+
+Built for the **Sarvam AI Year-End Hackathon (Dec 25 – Dec 30, 2026)** — **Beta Testers Track**.
+
+**Katha Studio** turns any topic, article, or story prompt into an expressive, two-host Indian-language audio podcast, lets you translate episodes across 10 Indian languages in one click, and includes a **Bulbul Voice Stress-Test Lab** for evaluating speakers, pace, and code-mixed speech.
+
+## Sarvam AI Products Used
+1. **Sarvam 105B** (`/v1/chat/completions`) — Generates structured, natural two-host dialogue scripts with emotion tags.
+2. **Sarvam Translate** (`/translate`, `sarvam-translate:v1`) — Translates generated episodes across 10 Indian languages in real time.
+3. **Bulbul TTS** (`/text-to-speech`, `bulbul:v3` / configurable via `SARVAM_TTS_MODEL` for Beta models) — Synthesizes multi-speaker expressive audio for each host turn and powers the Voice Lab.
+
+## Local Setup
+
+1. Clone the repository and install dependencies:
+   ```bash
+   git clone https://github.com/thesatyamjain/sarvam-hackathon.git
+   cd sarvam-hackathon
+   npm install
+   ```
+
+2. Configure environment variables:
+   ```bash
+   cp .env.example .env.local
+   # Add your SARVAM_API_KEY from https://indus.sarvam.ai/key-management
+   ```
+
+3. Run the development server:
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000) in your browser.

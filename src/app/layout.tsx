@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Katha Studio — Multilingual AI Audio & Voice Lab",
+  title: "Samvaad — Multilingual AI Audio & Voice Lab",
   description:
-    "Turn any idea into an expressive multi-speaker Indian-language podcast & test Bulbul TTS voices. Built with Sarvam 105B, Sarvam Translate, and Bulbul.",
+    "Turn any idea into an expressive multi-speaker Indian-language dialogue & test Bulbul TTS voices. Built with Sarvam 105B, Sarvam Translate, and Bulbul.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

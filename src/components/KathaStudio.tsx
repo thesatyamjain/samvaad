@@ -43,7 +43,7 @@ export default function KathaStudio() {
 
   // Voice Lab state
   const [labText, setLabText] = useState(
-    "Namaste! Welcome to Katha Studio — testing expressive Indian voices with Sarvam AI."
+    "Namaste! Welcome to Samvaad — testing expressive Indian voices with Sarvam AI."
   );
   const [labLang, setLabLang] = useState("hi-IN");
   const [labSpeaker, setLabSpeaker] = useState("ritu");

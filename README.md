@@ -1,8 +1,8 @@
-# Katha Studio — Multilingual AI Audio & Voice Lab
+# Samvaad — Multilingual AI Audio & Voice Lab
 
 Built for the **Sarvam AI Year-End Hackathon (Dec 25 – Dec 30, 2026)** — **Beta Testers Track**.
 
-**Katha Studio** turns any topic, article, or story prompt into an expressive, two-host Indian-language audio podcast, lets you translate episodes across 10 Indian languages in one click, and includes a **Bulbul Voice Stress-Test Lab** for evaluating speakers, pace, and code-mixed speech.
+**Samvaad** (*dialogue / conversation*) turns any topic, article, or story prompt into an expressive, two-host Indian-language audio conversation, translates episodes across 10 Indian languages in one click, and includes a **Bulbul Voice Stress-Test Lab** for evaluating speakers, pace, and code-mixed speech.
 
 ## Sarvam AI Products Used
 1. **Sarvam 105B** (`/v1/chat/completions`) — Generates structured, natural two-host dialogue scripts with emotion tags.
@@ -13,8 +13,8 @@ Built for the **Sarvam AI Year-End Hackathon (Dec 25 – Dec 30, 2026)** — **B
 
 1. Clone the repository and install dependencies:
    ```bash
-   git clone https://github.com/thesatyamjain/katha-studio.git
-   cd katha-studio
+   git clone https://github.com/thesatyamjain/samvaad.git
+   cd samvaad
    npm install
    ```
 

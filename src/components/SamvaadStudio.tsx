@@ -23,9 +23,10 @@ import {
   SPEAKERS,
   STORY_PRESETS,
   EXPRESSIVE_TAGS,
+  SCRIPT_MODELS,
   type StoryPreset,
 } from "@/lib/presets";
-import type { DialogueTurn } from "@/lib/sarvam";
+import type { DialogueTurn, PrismEvaluation } from "@/lib/sarvam";
 import { mergeWavBase64Clips } from "@/lib/audio";
 
 interface AudioTurn extends DialogueTurn {
@@ -175,8 +176,11 @@ export default function SamvaadStudio() {
   const [hostASpeaker, setHostASpeaker] = useState("mohit_hi_conversational");
   const [hostBSpeaker, setHostBSpeaker] = useState("ritu_hi_conversation");
   const [pace, setPace] = useState(1.0);
+  const [scriptModel, setScriptModel] = useState("sarvam-105b");
 
   const [dialogue, setDialogue] = useState<AudioTurn[]>([]);
+  const [prismEval, setPrismEval] = useState<PrismEvaluation | null>(null);
+  const [isEvaluatingPrism, setIsEvaluatingPrism] = useState(false);
   const [isGeneratingScript, setIsGeneratingScript] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
   const [isSynthesizingAll, setIsSynthesizingAll] = useState(false);
@@ -256,12 +260,33 @@ export default function SamvaadStudio() {
     }
   };
 
+  const evaluateWithPrism = async (turnsToEval: AudioTurn[]) => {
+    if (!turnsToEval.length) return;
+    setIsEvaluatingPrism(true);
+    try {
+      const res = await fetch("/api/evaluate-script", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dialogue: turnsToEval }),
+      });
+      const data = await safeJson(res);
+      if (res.ok) {
+        setPrismEval(data);
+      }
+    } catch {
+      // Non-blocking quality badge
+    } finally {
+      setIsEvaluatingPrism(false);
+    }
+  };
+
   const handleGenerateScript = async () => {
     stopPlayback();
     setError(null);
+    setPrismEval(null);
     setIsGeneratingScript(true);
     try {
-      const hostA = SPEAKERS.find((s) => s.id === hostASpeaker)?.name ?? "Shubh";
+      const hostA = SPEAKERS.find((s) => s.id === hostASpeaker)?.name ?? "Mohit";
       const hostB = SPEAKERS.find((s) => s.id === hostBSpeaker)?.name ?? "Ritu";
 
       const res = await fetch("/api/generate-script", {
@@ -274,11 +299,13 @@ export default function SamvaadStudio() {
           hostAName: hostA,
           hostBName: hostB,
           turns: 6,
+          model: scriptModel,
         }),
       });
       const data = await safeJson(res);
       if (!res.ok) throw new Error(data.error || "Script generation failed");
       setDialogue(data.dialogue);
+      void evaluateWithPrism(data.dialogue);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -856,6 +883,27 @@ export default function SamvaadStudio() {
                 </div>
               </div>
 
+              <div>
+                <label
+                  id="studio-model-label"
+                  htmlFor="studio-model"
+                  className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
+                >
+                  Script writer model
+                </label>
+                <RibbonSelect
+                  id="studio-model"
+                  labelId="studio-model-label"
+                  value={scriptModel}
+                  onChange={setScriptModel}
+                  options={SCRIPT_MODELS.map((m) => ({
+                    value: m.id,
+                    label: m.label,
+                    hint: m.provider,
+                  }))}
+                />
+              </div>
+
               <button
                 type="button"
                 onClick={handleGenerateScript}
@@ -865,7 +913,7 @@ export default function SamvaadStudio() {
                 {isGeneratingScript ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
-                    Writing with Sarvam 105B…
+                    Writing script…
                   </>
                 ) : (
                   <>
@@ -968,6 +1016,39 @@ export default function SamvaadStudio() {
                       strokeWidth={1.75}
                     />
                   )}
+                </div>
+              )}
+
+              {/* Sarvam Prism Calibrated Script Quality Bar */}
+              {dialogue.length > 0 && (isEvaluatingPrism || prismEval) && (
+                <div className="py-2.5 border-b border-[var(--color-rule)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-[var(--color-muted)]">
+                    Sarvam Prism Check
+                  </span>
+                  {isEvaluatingPrism ? (
+                    <span className="text-[var(--color-muted)] inline-flex items-center gap-1.5">
+                      <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.75} />
+                      Scoring dialogue…
+                    </span>
+                  ) : prismEval ? (
+                    <div className="flex flex-wrap items-center gap-3 font-mono-tech text-[11px]">
+                      <span className="text-[var(--color-ink)]">
+                        Naturalness:{" "}
+                        <strong className="text-[var(--color-success)]">
+                          {Math.round(prismEval.naturalness * 100)}%
+                        </strong>
+                      </span>
+                      <span className="text-[var(--color-ink)]">
+                        Quality:{" "}
+                        <strong className="text-[var(--color-accent)] capitalize">
+                          {prismEval.qualityLabel}
+                        </strong>
+                      </span>
+                      <span className="text-[var(--color-muted)] capitalize">
+                        Vibe: {prismEval.vibe}
+                      </span>
+                    </div>
+                  ) : null}
                 </div>
               )}
 

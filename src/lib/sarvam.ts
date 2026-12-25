@@ -46,10 +46,11 @@ export interface GenerateScriptParams {
   hostBName: string;
   turns?: number;
   expressiveTags?: boolean;
+  model?: string;
 }
 
 /**
- * Product 1: Sarvam 105B (/v1/chat/completions)
+ * Product 1 & 5: Sarvam 105B (/v1/chat/completions) & Token Factory (/v2/chat/completions)
  * Generates a natural, expressive 2-host audio script.
  */
 export async function generatePodcastScript({
@@ -61,8 +62,13 @@ export async function generatePodcastScript({
   hostBName,
   turns = 6,
   expressiveTags = true,
+  model = "sarvam-105b",
 }: GenerateScriptParams): Promise<DialogueTurn[]> {
   const apiKey = getApiKey();
+  const isSarvamFlagship = model.startsWith("sarvam-");
+  const endpoint = isSarvamFlagship
+    ? `${SARVAM_BASE_URL}/v1/chat/completions`
+    : `${SARVAM_BASE_URL}/v2/chat/completions`;
 
   const tagInstructions = expressiveTags
     ? `When natural, optionally start a turn with ONE emotion tag (<happy>, <sad>, <angry>, <fear>, <confused>, <whisper>, <shout>) or include ONE sound tag ([LAUGH], [SIGH]) where a pause fits. Never close sound tags. Do not use any other tags or markdown.`
@@ -75,27 +81,31 @@ Language: Write natural conversational dialogue appropriate for ${languageLabel}
 ${tagInstructions}
 Return ONLY valid JSON as an array of objects with keys: "speaker" ("A" or "B"), "speakerName" (string), "text" (string), "emotion" (one of: "curious", "excited", "thoughtful", "warm", "surprised").`;
 
-  const res = await fetch(`${SARVAM_BASE_URL}/v1/chat/completions`, {
+  const payload: Record<string, unknown> = {
+    model,
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: `Topic:\n${topic}` },
+    ],
+    temperature: 0.7,
+    max_tokens: 4096,
+  };
+  if (isSarvamFlagship) {
+    payload.reasoning_effort = "low";
+  }
+
+  const res = await fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
     },
-    body: JSON.stringify({
-      model: "sarvam-105b",
-      reasoning_effort: "low",
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: `Topic:\n${topic}` },
-      ],
-      temperature: 0.7,
-      max_tokens: 4096,
-    }),
+    body: JSON.stringify(payload),
   });
 
   if (!res.ok) {
     const errText = await res.text();
-    throw new Error(`Sarvam 105B error (${res.status}): ${errText}`);
+    throw new Error(`${model} error (${res.status}): ${errText}`);
   }
 
   const data = await res.json();
@@ -106,7 +116,7 @@ Return ONLY valid JSON as an array of objects with keys: "speaker" ("A" or "B"),
   if (!match) {
     const finish = data?.choices?.[0]?.finish_reason ?? "unknown";
     throw new Error(
-      `Sarvam 105B did not return a valid dialogue JSON array (finish_reason=${finish}, len=${rawContent.length}).`
+      `${model} did not return a valid dialogue JSON array (finish_reason=${finish}, len=${rawContent.length}).`
     );
   }
 
@@ -271,5 +281,81 @@ export async function transcribeAudio(params: {
     transcript: String(data?.transcript ?? "").trim(),
     languageCode: String(data?.language_code ?? params.languageCode ?? "hi-IN"),
     requestId: data?.request_id,
+  };
+}
+
+export interface PrismEvaluation {
+  naturalness: number;
+  qualityScore: number;
+  qualityLabel: string;
+  vibe: string;
+  vibeConfidence: number;
+}
+
+/**
+ * Product 6: Sarvam Prism (/v2/systemone, model: sarvam-prism)
+ * Calibrated Decisions API to score dialogue naturalness, engagement, and vibe.
+ */
+export async function evaluateScriptWithPrism(
+  scriptText: string
+): Promise<PrismEvaluation> {
+  const apiKey = getApiKey();
+
+  const res = await fetch(`${SARVAM_BASE_URL}/v2/systemone`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: "sarvam-prism",
+      state: scriptText,
+      questions: {
+        natural: {
+          type: "noul",
+          instructions:
+            "Does this two-host dialogue sound natural, conversational, and engaging for Indian listeners?",
+        },
+        quality: {
+          type: "score",
+          instructions: "Rate the podcast script engagement level.",
+          criteria: ["poor", "fair", "good", "great", "broadcast_ready"],
+        },
+        vibe: {
+          type: "choice",
+          instructions: "Primary episode vibe?",
+          criteria: {
+            educational: "Teaches a concept clearly",
+            debate: "Two sides debating ideas",
+            storytelling: "Narrative or emotional story",
+            casual: "Friendly conversational chat",
+          },
+        },
+      },
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Sarvam Prism error (${res.status}): ${errText}`);
+  }
+
+  const data = await res.json();
+  const answers = data?.answers ?? {};
+  const naturalness = Number(answers?.natural?.noul ?? 0.5);
+  const rawScore = Number(answers?.quality?.score ?? 2);
+  const legend = answers?.quality?.legend ?? {};
+  const roundedIdx = String(Math.min(Math.max(Math.round(rawScore), 0), 4));
+  const qualityLabel = String(legend[roundedIdx] ?? "good").replace(/_/g, " ");
+  const vibe = String(answers?.vibe?.choice ?? "casual");
+  const vibeConfidence = Number(answers?.vibe?.confidence ?? 0.5);
+
+  return {
+    naturalness,
+    qualityScore: rawScore,
+    qualityLabel,
+    vibe,
+    vibeConfidence,
   };
 }

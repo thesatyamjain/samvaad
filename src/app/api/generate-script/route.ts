@@ -8,8 +8,9 @@ export async function POST(req: NextRequest) {
     const topic = String(body.topic || "").trim();
     const languageCode = String(body.languageCode || "hi-IN");
     const tone = String(body.tone || "engaging");
-    const hostAName = String(body.hostAName || "Shubh");
+    const hostAName = String(body.hostAName || "Mohit");
     const hostBName = String(body.hostBName || "Ritu");
+    const model = String(body.model || "sarvam-105b");
     const turns = Math.min(Math.max(Number(body.turns || 6), 2), 10);
 
     if (!topic) {
@@ -28,11 +29,13 @@ export async function POST(req: NextRequest) {
       hostAName,
       hostBName,
       turns,
+      model,
     });
 
     return NextResponse.json({
       dialogue,
-      productsUsed: ["sarvam-105b"],
+      modelUsed: model,
+      productsUsed: [model.startsWith("sarvam-") ? "sarvam-105b" : "token-factory"],
     });
   } catch (err) {
     const message =

@@ -25,6 +25,24 @@ export interface StoryPreset {
   tone: "engaging" | "debate" | "storytelling" | "educational";
 }
 
+export interface ScriptModelOption {
+  id: string;
+  label: string;
+  provider: string;
+}
+
+export const SCRIPT_MODELS: ScriptModelOption[] = [
+  { id: "sarvam-105b", label: "Sarvam 105B", provider: "Sarvam Flagship" },
+  { id: "gemma4", label: "Gemma 4 31B", provider: "Token Factory" },
+  { id: "qwen38-27b", label: "Qwen 3.8 27B", provider: "Token Factory" },
+  { id: "glm5.3-flash", label: "GLM 5.3 Flash", provider: "Token Factory" },
+  {
+    id: "deepseekv4.1-flash-1214",
+    label: "DeepSeek V4.1 Flash",
+    provider: "Token Factory",
+  },
+];
+
 export const LANGUAGES: LanguageOption[] = [
   { code: "hi-IN", label: "Hindi", nativeLabel: "हिन्दी" },
   { code: "en-IN", label: "English (India)", nativeLabel: "English" },

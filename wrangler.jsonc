@@ -11,6 +11,9 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "vars": {
+    "SARVAM_TTS_MODEL": "bulbul:v4-pro"
+  },
   "observability": {
     "enabled": true,
     "traces": {

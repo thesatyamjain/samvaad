@@ -84,21 +84,33 @@
 .ribbon-fader::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 22px;
-  border-radius: 5px;
+  width: 24px;
+  height: 28px;
+  border-radius: 6px;
   border: var(--rule-hair) solid var(--color-rule);
   background: linear-gradient(180deg, var(--metal-hi), var(--metal-lo));
   box-shadow: var(--edge-light), var(--shadow-part);
 }
 
 .ribbon-fader::-moz-range-thumb {
-  width: 18px;
-  height: 22px;
-  border-radius: 5px;
+  width: 24px;
+  height: 28px;
+  border-radius: 6px;
   border: var(--rule-hair) solid var(--color-rule);
   background: linear-gradient(180deg, var(--metal-hi), var(--metal-lo));
   box-shadow: var(--edge-light), var(--shadow-part);
+}
+
+@media (min-width: 48rem) {
+  .ribbon-fader::-webkit-slider-thumb {
+    width: 18px;
+    height: 22px;
+  }
+
+  .ribbon-fader::-moz-range-thumb {
+    width: 18px;
+    height: 22px;
+  }
 }
 
 .font-display {

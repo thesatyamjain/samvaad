@@ -292,58 +292,64 @@ export default function KathaStudio() {
 
   return (
     <div className="min-h-full flex flex-col">
-      {/* Sticky Console Header */}
-      <header className="sticky top-0 z-[var(--z-sticky-nav)] border-b border-[var(--color-rule)] bg-[var(--color-paper)]">
-        <div className="container py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="h-10 w-10 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] flex items-center justify-center shadow-[var(--edge-light),var(--shadow-part)]">
-              <Radio className="h-4 w-4 text-[var(--color-accent)]" strokeWidth={1.75} />
+      {/* Mobile-first Console Header */}
+      <header className="sm:sticky sm:top-0 z-[var(--z-sticky-nav)] border-b border-[var(--color-rule)] bg-[var(--color-paper)]">
+        <div className="container py-3 sm:py-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 sm:gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] flex items-center justify-center shadow-[var(--edge-light),var(--shadow-part)] shrink-0">
+                <Radio className="h-4 w-4 text-[var(--color-accent)]" strokeWidth={1.75} />
+              </div>
+              <div>
+                <h1 className="font-display text-[var(--text-lg)] font-medium leading-tight text-[var(--color-ink)]">
+                  Samvaad
+                </h1>
+                <p className="text-xs text-[var(--color-muted)] hidden sm:block">
+                  Multilingual two-host audio studio and voice lab
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="font-display text-[var(--text-lg)] font-medium leading-tight text-[var(--color-ink)]">
-                Samvaad
-              </h1>
-              <p className="text-xs text-[var(--color-muted)]">
-                Multilingual two-host audio studio and voice lab
-              </p>
-            </div>
+
+            <span className="sm:hidden text-xs font-mono-tech px-2.5 py-1 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-accent)]">
+              {ttsModelBadge}
+            </span>
           </div>
 
           {/* Mode Switcher */}
           <nav
             aria-label="Studio workspace"
-            className="ribbon-well p-1 inline-flex items-center gap-1"
+            className="ribbon-well p-1 grid grid-cols-2 sm:inline-flex items-center gap-1 w-full sm:w-auto"
           >
             <button
               type="button"
               aria-pressed={activeTab === "studio"}
               onClick={() => switchTab("studio")}
-              className={`px-4 py-2 rounded-[6px] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-[background-color,color,box-shadow] duration-[var(--dur-micro)] ${
+              className={`min-h-[40px] px-3 sm:px-4 py-2 rounded-[6px] text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,color,box-shadow] duration-[var(--dur-micro)] ${
                 activeTab === "studio"
                   ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)] shadow-[var(--shadow-part)]"
                   : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
               }`}
             >
-              <Mic2 className="h-4 w-4" strokeWidth={1.75} />
-              Podcast Studio
+              <Mic2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <span>Podcast Studio</span>
             </button>
             <button
               type="button"
               aria-pressed={activeTab === "voicelab"}
               onClick={() => switchTab("voicelab")}
-              className={`px-4 py-2 rounded-[6px] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-[background-color,color,box-shadow] duration-[var(--dur-micro)] ${
+              className={`min-h-[40px] px-3 sm:px-4 py-2 rounded-[6px] text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,color,box-shadow] duration-[var(--dur-micro)] ${
                 activeTab === "voicelab"
                   ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)] shadow-[var(--shadow-part)]"
                   : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
               }`}
             >
-              <Sliders className="h-4 w-4" strokeWidth={1.75} />
-              Voice Lab
+              <Sliders className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <span>Voice Lab</span>
             </button>
           </nav>
 
           {/* Active Engine Readout */}
-          <div className="hidden md:flex items-center divide-x divide-[var(--color-rule)] border border-[var(--color-rule)] rounded-[var(--radius-part)] bg-[var(--color-paper-2)] text-xs font-mono-tech">
+          <div className="hidden lg:flex items-center divide-x divide-[var(--color-rule)] border border-[var(--color-rule)] rounded-[var(--radius-part)] bg-[var(--color-paper-2)] text-xs font-mono-tech">
             <span className="px-3 py-1.5 text-[var(--color-ink-2)]">Sarvam 105B</span>
             <span className="px-3 py-1.5 text-[var(--color-ink-2)]">Translate v1</span>
             <span className="px-3 py-1.5 text-[var(--color-accent)]">{ttsModelBadge}</span>
@@ -351,7 +357,7 @@ export default function KathaStudio() {
         </div>
       </header>
 
-      <main className="container py-8 flex-1">
+      <main className="container py-5 sm:py-8 flex-1">
         {error && (
           <div
             role="alert"
@@ -372,11 +378,11 @@ export default function KathaStudio() {
         )}
 
         {activeTab === "studio" ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
             {/* Left Desk: Episode Controls */}
             <section
               aria-label="Episode configuration"
-              className="lg:col-span-5 ribbon-panel p-6 space-y-6"
+              className="lg:col-span-5 ribbon-panel p-4 sm:p-6 space-y-5 sm:space-y-6"
             >
               <div>
                 <div className="flex items-baseline justify-between mb-2.5">
@@ -396,7 +402,7 @@ export default function KathaStudio() {
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => applyPreset(preset)}
-                        className={`text-xs px-3 py-1.5 rounded-[var(--radius-part)] border cursor-pointer transition-[background-color,border-color,color] duration-[var(--dur-micro)] ${
+                        className={`min-h-[38px] text-xs px-3 py-2 rounded-[var(--radius-part)] border text-left cursor-pointer transition-[background-color,border-color,color] duration-[var(--dur-micro)] ${
                           isSelected
                             ? "bg-[var(--color-accent-soft)] border-[var(--color-accent)] text-[var(--color-ink)]"
                             : "bg-[var(--color-paper)] border-[var(--color-rule)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--metal-hi)]"
@@ -423,7 +429,7 @@ export default function KathaStudio() {
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
                     placeholder="Paste any topic, news, or story..."
-                    className="w-full bg-transparent px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none resize-y"
+                    className="w-full bg-transparent px-3 py-2 text-base sm:text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none resize-y"
                   />
                 </div>
               </div>
@@ -440,7 +446,7 @@ export default function KathaStudio() {
                     id="studio-language"
                     value={languageCode}
                     onChange={(e) => setLanguageCode(e.target.value)}
-                    className="w-full ribbon-well px-3 py-2.5 text-sm text-[var(--color-ink)] cursor-pointer"
+                    className="w-full min-h-[44px] ribbon-well px-3 py-2.5 text-base sm:text-sm text-[var(--color-ink)] cursor-pointer"
                   >
                     {LANGUAGES.map((l) => (
                       <option key={l.code} value={l.code}>
@@ -461,7 +467,7 @@ export default function KathaStudio() {
                     id="studio-tone"
                     value={tone}
                     onChange={(e) => setTone(e.target.value as StoryPreset["tone"])}
-                    className="w-full ribbon-well px-3 py-2.5 text-sm text-[var(--color-ink)] cursor-pointer"
+                    className="w-full min-h-[44px] ribbon-well px-3 py-2.5 text-base sm:text-sm text-[var(--color-ink)] cursor-pointer"
                   >
                     <option value="engaging">Engaging</option>
                     <option value="debate">Friendly Debate</option>
@@ -483,7 +489,7 @@ export default function KathaStudio() {
                     id="studio-host-a"
                     value={hostASpeaker}
                     onChange={(e) => setHostASpeaker(e.target.value)}
-                    className="w-full ribbon-well px-3 py-2.5 text-sm text-[var(--color-ink)] cursor-pointer"
+                    className="w-full min-h-[44px] ribbon-well px-3 py-2.5 text-base sm:text-sm text-[var(--color-ink)] cursor-pointer"
                   >
                     {SPEAKERS.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -504,7 +510,7 @@ export default function KathaStudio() {
                     id="studio-host-b"
                     value={hostBSpeaker}
                     onChange={(e) => setHostBSpeaker(e.target.value)}
-                    className="w-full ribbon-well px-3 py-2.5 text-sm text-[var(--color-ink)] cursor-pointer"
+                    className="w-full min-h-[44px] ribbon-well px-3 py-2.5 text-base sm:text-sm text-[var(--color-ink)] cursor-pointer"
                   >
                     {SPEAKERS.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -567,9 +573,9 @@ export default function KathaStudio() {
             {/* Right Stage: Episode Script & Audio Transport */}
             <section
               aria-label="Episode script and audio"
-              className="lg:col-span-7 ribbon-panel p-6 flex flex-col min-h-[520px]"
+              className="lg:col-span-7 ribbon-panel p-4 sm:p-6 flex flex-col lg:min-h-[520px]"
             >
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[var(--color-rule)]">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 sm:gap-4 pb-4 sm:pb-5 border-b border-[var(--color-rule)]">
                 <div>
                   <h2 className="font-display text-[var(--text-xl)] text-[var(--color-ink)]">
                     Episode script and audio
@@ -581,12 +587,12 @@ export default function KathaStudio() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="w-full sm:w-auto">
                   {activePlayIndex !== null || isSynthesizingAll ? (
                     <button
                       type="button"
                       onClick={stopPlayback}
-                      className="ribbon-btn border-[var(--color-error)] bg-[var(--color-error-soft)] text-[var(--color-ink)] inline-flex items-center gap-2 cursor-pointer"
+                      className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] ribbon-btn border-[var(--color-error)] bg-[var(--color-error-soft)] text-[var(--color-ink)] inline-flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Square className="h-3.5 w-3.5 text-[var(--color-error)]" strokeWidth={1.75} />
                       Stop playback
@@ -596,7 +602,7 @@ export default function KathaStudio() {
                       type="button"
                       onClick={handlePlayAll}
                       disabled={!dialogue.length}
-                      className="ribbon-btn ribbon-btn--primary inline-flex items-center gap-2 disabled:opacity-40 cursor-pointer"
+                      className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] ribbon-btn ribbon-btn--primary inline-flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
                     >
                       <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
                       Play Full Episode
@@ -607,7 +613,7 @@ export default function KathaStudio() {
 
               {/* 10-Language Sarvam Translate Bar */}
               {dialogue.length > 0 && (
-                <div className="py-3.5 border-b border-[var(--color-rule)] flex items-center gap-2 overflow-x-auto">
+                <div className="py-3 -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-[var(--color-rule)] flex items-center gap-2 overflow-x-auto snap-x">
                   <span className="text-xs text-[var(--color-muted)] inline-flex items-center gap-1.5 shrink-0 pr-1">
                     <Languages className="h-3.5 w-3.5" strokeWidth={1.75} />
                     Translate:
@@ -621,7 +627,7 @@ export default function KathaStudio() {
                         aria-pressed={isCurrent}
                         disabled={isTranslating}
                         onClick={() => handleTranslateDialogue(lang.code)}
-                        className={`text-xs px-2.5 py-1.5 rounded-[var(--radius-part)] shrink-0 border cursor-pointer transition-[background-color,border-color,color] duration-[var(--dur-micro)] disabled:opacity-50 ${
+                        className={`min-h-[36px] text-xs px-3 py-1.5 rounded-[var(--radius-part)] shrink-0 snap-start border cursor-pointer transition-[background-color,border-color,color] duration-[var(--dur-micro)] disabled:opacity-50 ${
                           isCurrent
                             ? "bg-[var(--color-accent-soft)] text-[var(--color-ink)] border-[var(--color-accent)]"
                             : "bg-[var(--color-paper)] text-[var(--color-muted)] border-[var(--color-rule)] hover:text-[var(--color-ink)] hover:border-[var(--metal-hi)]"
@@ -643,7 +649,7 @@ export default function KathaStudio() {
               {/* Dialogue Turns on Hairlines */}
               <div className="flex-1 flex flex-col">
                 {!dialogue.length ? (
-                  <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-16">
+                  <div className="flex-1 flex flex-col items-center justify-center text-center px-4 py-10 sm:px-6 sm:py-16">
                     <div className="h-12 w-12 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] flex items-center justify-center mb-4">
                       <Volume2 className="h-5 w-5 text-[var(--color-muted)]" strokeWidth={1.75} />
                     </div>
@@ -686,7 +692,7 @@ export default function KathaStudio() {
                             <button
                               type="button"
                               onClick={() => handlePlaySingle(idx)}
-                              className="text-xs font-medium text-[var(--color-muted)] hover:text-[var(--color-accent)] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] cursor-pointer transition-[color,border-color] duration-[var(--dur-micro)]"
+                              className="min-h-[36px] text-xs font-medium text-[var(--color-muted)] hover:text-[var(--color-accent)] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] cursor-pointer transition-[color,border-color] duration-[var(--dur-micro)] shrink-0"
                             >
                               <Play className="h-3 w-3" strokeWidth={1.75} />
                               {turn.audioBase64 ? "Replay" : "Speak"}
@@ -705,10 +711,10 @@ export default function KathaStudio() {
           </div>
         ) : (
           /* Voice Lab Tab */
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
             <section
               aria-label="Bulbul voice stress-test lab"
-              className="lg:col-span-7 ribbon-panel p-6 space-y-5"
+              className="lg:col-span-7 ribbon-panel p-4 sm:p-6 space-y-5"
             >
               <div>
                 <h2 className="font-display text-[var(--text-xl)] text-[var(--color-ink)]">
@@ -735,7 +741,7 @@ export default function KathaStudio() {
                     rows={4}
                     value={labText}
                     onChange={(e) => setLabText(e.target.value)}
-                    className="w-full bg-transparent px-3 py-2 text-sm text-[var(--color-ink)] focus:outline-none resize-y"
+                    className="w-full bg-transparent px-3 py-2 text-base sm:text-sm text-[var(--color-ink)] focus:outline-none resize-y"
                   />
                 </div>
               </div>
@@ -752,7 +758,7 @@ export default function KathaStudio() {
                     id="lab-lang"
                     value={labLang}
                     onChange={(e) => setLabLang(e.target.value)}
-                    className="w-full ribbon-well px-3 py-2.5 text-sm text-[var(--color-ink)] cursor-pointer"
+                    className="w-full min-h-[44px] ribbon-well px-3 py-2.5 text-base sm:text-sm text-[var(--color-ink)] cursor-pointer"
                   >
                     {LANGUAGES.map((l) => (
                       <option key={l.code} value={l.code}>
@@ -773,7 +779,7 @@ export default function KathaStudio() {
                     id="lab-speaker"
                     value={labSpeaker}
                     onChange={(e) => setLabSpeaker(e.target.value)}
-                    className="w-full ribbon-well px-3 py-2.5 text-sm text-[var(--color-ink)] cursor-pointer"
+                    className="w-full min-h-[44px] ribbon-well px-3 py-2.5 text-base sm:text-sm text-[var(--color-ink)] cursor-pointer"
                   >
                     {SPEAKERS.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -813,7 +819,7 @@ export default function KathaStudio() {
                   type="button"
                   onClick={handleLabTest}
                   disabled={isLabLoading || !labText.trim()}
-                  className="ribbon-btn ribbon-btn--primary min-h-[48px] inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-50 cursor-pointer"
+                  className="w-full sm:w-auto ribbon-btn ribbon-btn--primary min-h-[48px] inline-flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-50 cursor-pointer"
                 >
                   {isLabLoading ? (
                     <>
@@ -842,9 +848,9 @@ export default function KathaStudio() {
 
             <section
               aria-label="Beta tester feedback notes"
-              className="lg:col-span-5 ribbon-panel p-6 space-y-4"
+              className="lg:col-span-5 ribbon-panel p-4 sm:p-6 space-y-4"
             >
-              <div className="flex items-baseline justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display text-[var(--text-lg)] text-[var(--color-ink)]">
                   Beta Tester Feedback Notes
                 </h3>
@@ -852,7 +858,7 @@ export default function KathaStudio() {
                   type="button"
                   onClick={handleCopyNotes}
                   disabled={!betaNotes.trim()}
-                  className="text-xs text-[var(--color-muted)] hover:text-[var(--color-ink)] inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                  className="min-h-[36px] px-2.5 text-xs text-[var(--color-muted)] hover:text-[var(--color-ink)] inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
                 >
                   {copiedNotes ? (
                     <>
@@ -873,11 +879,11 @@ export default function KathaStudio() {
               </p>
               <div className="ribbon-well p-1">
                 <textarea
-                  rows={8}
+                  rows={6}
                   value={betaNotes}
                   onChange={(e) => setBetaNotes(e.target.value)}
                   placeholder="- Hinglish pronunciation on 'UPI' was crisp...&#10;- Pace at 1.1x feels most natural for conversational dialogue..."
-                  className="w-full bg-transparent px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none resize-y"
+                  className="w-full bg-transparent px-3 py-2 text-base sm:text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none resize-y"
                 />
               </div>
               <div className="flex justify-between text-xs font-mono-tech text-[var(--color-muted)]">

@@ -8,6 +8,13 @@ export interface SpeakerOption {
   id: string;
   name: string;
   role: string;
+  category?: string;
+}
+
+export interface ExpressiveTagOption {
+  tag: string;
+  label: string;
+  kind: "emotion" | "sound";
 }
 
 export interface StoryPreset {
@@ -29,17 +36,37 @@ export const LANGUAGES: LanguageOption[] = [
   { code: "gu-IN", label: "Gujarati", nativeLabel: "ગુજરાતી" },
   { code: "ml-IN", label: "Malayalam", nativeLabel: "മലയാളം" },
   { code: "pa-IN", label: "Punjabi", nativeLabel: "ਪੰਜਾਬੀ" },
+  { code: "od-IN", label: "Odia", nativeLabel: "ଓଡ଼ିଆ" },
 ];
 
 export const SPEAKERS: SpeakerOption[] = [
-  { id: "shubh", name: "Shubh", role: "Warm Male Host" },
-  { id: "ritu", name: "Ritu", role: "Expressive Female Co-Host" },
-  { id: "amit", name: "Amit", role: "Crisp Male Analyst" },
-  { id: "kavya", name: "Kavya", role: "Storyteller Female" },
-  { id: "sumit", name: "Sumit", role: "Energetic Male" },
-  { id: "priya", name: "Priya", role: "Conversational Female" },
-  { id: "pooja", name: "Pooja", role: "Calm Narrator Female" },
-  { id: "neha", name: "Neha", role: "Upbeat Female" },
+  { id: "mohit_hi_conversational", name: "Mohit", role: "Conversational Hindi Host", category: "Podcast" },
+  { id: "ritu_hi_conversation", name: "Ritu", role: "Expressive Hindi Co-Host", category: "Podcast" },
+  { id: "shubh_enhi_companion", name: "Shubh", role: "Hinglish Companion", category: "Podcast" },
+  { id: "aparna_en_companion", name: "Aparna", role: "Warm English Companion", category: "Podcast" },
+  { id: "dev_en_conversational", name: "Dev", role: "English Podcast Host", category: "Podcast" },
+  { id: "mukul_hi_suspense", name: "Mukul", role: "Suspense Narrator (Hindi)", category: "Story" },
+  { id: "simran_hi_latenight", name: "Simran", role: "Soft / Late-Night (Hindi)", category: "Story" },
+  { id: "gokul_ta_narration", name: "Gokul", role: "Tamil Narrator", category: "Regional" },
+  { id: "kavitha_te_narration", name: "Kavitha", role: "Telugu Narrator", category: "Regional" },
+  { id: "mrunal_mr_narration", name: "Mrunal", role: "Marathi Narrator", category: "Regional" },
+  { id: "suchitra_kn_narration", name: "Suchitra", role: "Kannada Narrator", category: "Regional" },
+  { id: "harpreet_pa_narration", name: "Harpreet", role: "Punjabi Narrator", category: "Regional" },
+  { id: "bimal_bn_suspense", name: "Bimal", role: "Bengali Storyteller", category: "Regional" },
+];
+
+export const EXPRESSIVE_TAGS: ExpressiveTagOption[] = [
+  { tag: "<happy>", label: "Happy", kind: "emotion" },
+  { tag: "<sad>", label: "Sad", kind: "emotion" },
+  { tag: "<angry>", label: "Angry", kind: "emotion" },
+  { tag: "<fear>", label: "Suspense", kind: "emotion" },
+  { tag: "<confused>", label: "Confused", kind: "emotion" },
+  { tag: "<whisper>", label: "Whisper", kind: "emotion" },
+  { tag: "<shout>", label: "Shout", kind: "emotion" },
+  { tag: "[LAUGH]", label: "Laugh", kind: "sound" },
+  { tag: "[SIGH]", label: "Sigh", kind: "sound" },
+  { tag: "[CRY]", label: "Cry", kind: "sound" },
+  { tag: "[COUGH]", label: "Cough", kind: "sound" },
 ];
 
 export const STORY_PRESETS: StoryPreset[] = [

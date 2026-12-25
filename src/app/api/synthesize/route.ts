@@ -6,8 +6,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const text = String(body.text || "").trim();
     const languageCode = String(body.languageCode || "hi-IN");
-    const speaker = String(body.speaker || "shubh");
+    const speaker = String(body.speaker || "ritu_hi_conversation");
     const pace = Number(body.pace ?? 1.0);
+    const pitch = Number(body.pitch ?? 0.0);
+    const loudness = Number(body.loudness ?? 1.0);
 
     if (!text) {
       return NextResponse.json(
@@ -16,17 +18,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { audioBase64, modelUsed } = await synthesizeSpeech({
-      text,
-      languageCode,
-      speaker,
-      pace,
-    });
+    const { audioBase64, modelLabel, requestId, warnings } =
+      await synthesizeSpeech({
+        text,
+        languageCode,
+        speaker,
+        pace,
+        pitch,
+        loudness,
+      });
 
     return NextResponse.json({
       audioBase64,
-      modelUsed,
-      productsUsed: [modelUsed],
+      modelUsed: modelLabel,
+      requestId,
+      warnings,
+      productsUsed: [modelLabel],
     });
   } catch (err) {
     const message =

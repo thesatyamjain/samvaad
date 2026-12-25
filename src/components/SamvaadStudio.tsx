@@ -15,7 +15,13 @@ import {
   Copy,
   Check,
 } from "lucide-react";
-import { LANGUAGES, SPEAKERS, STORY_PRESETS, type StoryPreset } from "@/lib/presets";
+import {
+  LANGUAGES,
+  SPEAKERS,
+  STORY_PRESETS,
+  EXPRESSIVE_TAGS,
+  type StoryPreset,
+} from "@/lib/presets";
 import type { DialogueTurn } from "@/lib/sarvam";
 
 interface AudioTurn extends DialogueTurn {
@@ -30,8 +36,8 @@ export default function SamvaadStudio() {
   const [topic, setTopic] = useState(STORY_PRESETS[0].topic);
   const [tone, setTone] = useState<StoryPreset["tone"]>(STORY_PRESETS[0].tone);
   const [languageCode, setLanguageCode] = useState("hi-IN");
-  const [hostASpeaker, setHostASpeaker] = useState("shubh");
-  const [hostBSpeaker, setHostBSpeaker] = useState("ritu");
+  const [hostASpeaker, setHostASpeaker] = useState("mohit_hi_conversational");
+  const [hostBSpeaker, setHostBSpeaker] = useState("ritu_hi_conversation");
   const [pace, setPace] = useState(1.0);
 
   const [dialogue, setDialogue] = useState<AudioTurn[]>([]);
@@ -39,17 +45,24 @@ export default function SamvaadStudio() {
   const [isTranslating, setIsTranslating] = useState(false);
   const [isSynthesizingAll, setIsSynthesizingAll] = useState(false);
   const [activePlayIndex, setActivePlayIndex] = useState<number | null>(null);
-  const [ttsModelBadge, setTtsModelBadge] = useState<string>("bulbul:v3");
+  const [ttsModelBadge, setTtsModelBadge] = useState<string>(
+    "Sarvam's latest TTS model"
+  );
   const [error, setError] = useState<string | null>(null);
 
   // Voice Lab state
   const [labText, setLabText] = useState(
-    "Namaste! Welcome to Samvaad, testing expressive Indian voices with Sarvam AI."
+    "<happy>Namaste! [LAUGH] Welcome to Samvaad, testing expressive Indian voices with Sarvam AI."
   );
   const [labLang, setLabLang] = useState("hi-IN");
-  const [labSpeaker, setLabSpeaker] = useState("ritu");
+  const [labSpeaker, setLabSpeaker] = useState("ritu_hi_conversation");
   const [labPace, setLabPace] = useState(1.0);
+  const [labPitch, setLabPitch] = useState(0.0);
   const [labAudio, setLabAudio] = useState<string | null>(null);
+  const [labMeta, setLabMeta] = useState<{
+    requestId?: string;
+    warnings?: string[] | null;
+  } | null>(null);
   const [isLabLoading, setIsLabLoading] = useState(false);
   const [betaNotes, setBetaNotes] = useState("");
   const [copiedNotes, setCopiedNotes] = useState(false);
@@ -249,9 +262,16 @@ export default function SamvaadStudio() {
     }
   };
 
+  const insertLabTag = (tag: string, kind: "emotion" | "sound") => {
+    setLabText((prev) =>
+      kind === "emotion" ? `${tag}${prev.replace(/^<[a-z]+>/, "")}` : `${prev} ${tag}`
+    );
+  };
+
   const handleLabTest = async () => {
     stopPlayback();
     setError(null);
+    setLabMeta(null);
     setIsLabLoading(true);
     try {
       const res = await fetch("/api/synthesize", {
@@ -262,12 +282,17 @@ export default function SamvaadStudio() {
           languageCode: labLang,
           speaker: labSpeaker,
           pace: labPace,
+          pitch: labPitch,
         }),
       });
-      const data = await res.json();
+      const data = await safeJson(res);
       if (!res.ok) throw new Error(data.error || "TTS synthesis failed");
       if (data.modelUsed) setTtsModelBadge(data.modelUsed);
       setLabAudio(data.audioBase64);
+      setLabMeta({
+        requestId: data.requestId,
+        warnings: data.warnings,
+      });
       await playBase64(data.audioBase64);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Voice Lab error");
@@ -750,24 +775,42 @@ export default function SamvaadStudio() {
               </div>
 
               <div>
-                <label
-                  htmlFor="lab-text"
-                  className="block text-sm font-medium text-[var(--color-ink-2)] mb-2"
-                >
-                  Test utterance
-                </label>
+                <div className="flex items-baseline justify-between mb-2">
+                  <label
+                    htmlFor="lab-text"
+                    className="block text-sm font-medium text-[var(--color-ink-2)]"
+                  >
+                    Test utterance
+                  </label>
+                  <span className="text-xs font-mono-tech text-[var(--color-muted)]">
+                    {labText.length}/500
+                  </span>
+                </div>
                 <div className="ribbon-well p-1">
                   <textarea
                     id="lab-text"
                     rows={4}
+                    maxLength={500}
                     value={labText}
                     onChange={(e) => setLabText(e.target.value)}
                     className="w-full bg-transparent px-3 py-2 text-base sm:text-sm text-[var(--color-ink)] focus:outline-none resize-y"
                   />
                 </div>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {EXPRESSIVE_TAGS.map((item) => (
+                    <button
+                      key={item.tag}
+                      type="button"
+                      onClick={() => insertLabTag(item.tag, item.kind)}
+                      className="text-[11px] font-mono-tech px-2 py-1 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] hover:border-[var(--color-accent)] text-[var(--color-ink-2)] cursor-pointer transition-[border-color] duration-[var(--dur-micro)]"
+                    >
+                      {item.tag}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label
                     htmlFor="lab-lang"
@@ -794,7 +837,7 @@ export default function SamvaadStudio() {
                     htmlFor="lab-speaker"
                     className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
                   >
-                    Speaker
+                    Speaker Persona
                   </label>
                   <select
                     id="lab-speaker"
@@ -825,11 +868,35 @@ export default function SamvaadStudio() {
                   <input
                     id="lab-pace"
                     type="range"
-                    min={0.75}
-                    max={1.35}
+                    min={0.5}
+                    max={2.0}
                     step={0.05}
                     value={labPace}
                     onChange={(e) => setLabPace(parseFloat(e.target.value))}
+                    className="ribbon-fader mt-1.5"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-baseline justify-between mb-2">
+                    <label
+                      htmlFor="lab-pitch"
+                      className="text-xs font-medium text-[var(--color-muted)]"
+                    >
+                      Pitch
+                    </label>
+                    <span className="text-xs font-mono-tech text-[var(--color-ink)]">
+                      {labPitch > 0 ? `+${labPitch.toFixed(2)}` : labPitch.toFixed(2)}
+                    </span>
+                  </div>
+                  <input
+                    id="lab-pitch"
+                    type="range"
+                    min={-0.5}
+                    max={0.5}
+                    step={0.05}
+                    value={labPitch}
+                    onChange={(e) => setLabPitch(parseFloat(e.target.value))}
                     className="ribbon-fader mt-1.5"
                   />
                 </div>
@@ -857,12 +924,22 @@ export default function SamvaadStudio() {
               </div>
 
               {labAudio && (
-                <div className="pt-4 border-t border-[var(--color-rule)]">
+                <div className="pt-4 border-t border-[var(--color-rule)] space-y-2.5">
                   <audio
                     controls
                     src={`data:audio/wav;base64,${labAudio}`}
                     className="w-full"
                   />
+                  {labMeta?.requestId && (
+                    <p className="text-[11px] font-mono-tech text-[var(--color-muted)]">
+                      request_id: {labMeta.requestId}
+                    </p>
+                  )}
+                  {labMeta?.warnings && labMeta.warnings.length > 0 && (
+                    <p className="text-xs text-[var(--color-accent)]">
+                      Warnings: {labMeta.warnings.join(" · ")}
+                    </p>
+                  )}
                 </div>
               )}
             </section>

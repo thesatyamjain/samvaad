@@ -1,11 +1,33 @@
 const SARVAM_BASE_URL = "https://api.sarvam.ai";
 
+const V3_FALLBACK_SPEAKERS = new Set([
+  "shubh",
+  "ritu",
+  "amit",
+  "kavya",
+  "sumit",
+  "priya",
+  "pooja",
+  "neha",
+]);
+
 function getApiKey(): string {
   const key = process.env.SARVAM_API_KEY;
   if (!key) {
     throw new Error("SARVAM_API_KEY is not configured on the server.");
   }
   return key;
+}
+
+function isLatestTtsModel(model: string): boolean {
+  return model.includes("v4") || model.includes("pro");
+}
+
+function resolveV3Speaker(speaker: string): string {
+  if (V3_FALLBACK_SPEAKERS.has(speaker)) return speaker;
+  const prefix = speaker.split("_")[0];
+  if (V3_FALLBACK_SPEAKERS.has(prefix)) return prefix;
+  return "ritu";
 }
 
 export interface DialogueTurn {
@@ -23,6 +45,7 @@ export interface GenerateScriptParams {
   hostAName: string;
   hostBName: string;
   turns?: number;
+  expressiveTags?: boolean;
 }
 
 /**
@@ -37,13 +60,19 @@ export async function generatePodcastScript({
   hostAName,
   hostBName,
   turns = 6,
+  expressiveTags = true,
 }: GenerateScriptParams): Promise<DialogueTurn[]> {
   const apiKey = getApiKey();
+
+  const tagInstructions = expressiveTags
+    ? `When natural, optionally start a turn with ONE emotion tag (<happy>, <sad>, <angry>, <fear>, <confused>, <whisper>, <shout>) or include ONE sound tag ([LAUGH], [SIGH]) where a pause fits. Never close sound tags. Do not use any other tags or markdown.`
+    : `Do not include any XML, HTML, or bracket tags.`;
 
   const systemPrompt = `You are a creative Indian podcast scriptwriter.
 Write a crisp, natural ${turns}-turn two-host audio dialogue between ${hostAName} (Host A) and ${hostBName} (Host B).
 Tone: ${tone}.
-Language: Write natural conversational dialogue appropriate for ${languageLabel} (${languageCode}). Keep each turn under 220 characters so it sounds punchy when spoken aloud.
+Language: Write natural conversational dialogue appropriate for ${languageLabel} (${languageCode}). Write Indian words/names in native script. Keep each turn under 350 characters so it sounds punchy when spoken aloud.
+${tagInstructions}
 Return ONLY valid JSON as an array of objects with keys: "speaker" ("A" or "B"), "speakerName" (string), "text" (string), "emotion" (one of: "curious", "excited", "thoughtful", "warm", "surprised").`;
 
   const res = await fetch(`${SARVAM_BASE_URL}/v1/chat/completions`, {
@@ -132,16 +161,46 @@ export async function translateText(params: {
 
 /**
  * Product 3: Bulbul TTS (/text-to-speech)
- * Defaults to bulbul:v3; override via SARVAM_TTS_MODEL for Bulbul v4 Pro beta.
+ * Reads SARVAM_TTS_MODEL from env; defaults to bulbul:v3.
+ * Never exposes internal unreleased model identifiers in client responses.
  */
 export async function synthesizeSpeech(params: {
   text: string;
   languageCode: string;
   speaker: string;
   pace?: number;
-}): Promise<{ audioBase64: string; modelUsed: string }> {
+  pitch?: number;
+  loudness?: number;
+}): Promise<{
+  audioBase64: string;
+  modelLabel: string;
+  requestId?: string;
+  warnings?: string[] | null;
+}> {
   const apiKey = getApiKey();
-  const modelUsed = process.env.SARVAM_TTS_MODEL || "bulbul:v3";
+  const modelId = process.env.SARVAM_TTS_MODEL || "bulbul:v3";
+  const useLatestSchema = isLatestTtsModel(modelId);
+  const modelLabel = useLatestSchema
+    ? "Sarvam's latest TTS model"
+    : "bulbul:v3";
+
+  const payload = useLatestSchema
+    ? {
+        text: params.text.slice(0, 500),
+        language_code: params.languageCode,
+        speaker: params.speaker,
+        model: modelId,
+        pace: Math.min(Math.max(params.pace ?? 1.0, 0.5), 2.0),
+        pitch: Math.min(Math.max(params.pitch ?? 0.0, -0.5), 0.5),
+        loudness: Math.min(Math.max(params.loudness ?? 1.0, 0.1), 2.5),
+      }
+    : {
+        inputs: [params.text.replace(/<[^>]+>|\[[A-Z]+\]/g, "").trim() || params.text],
+        target_language_code: params.languageCode,
+        speaker: resolveV3Speaker(params.speaker),
+        model: "bulbul:v3",
+        pace: params.pace ?? 1.0,
+      };
 
   const res = await fetch(`${SARVAM_BASE_URL}/text-to-speech`, {
     method: "POST",
@@ -149,13 +208,8 @@ export async function synthesizeSpeech(params: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
     },
-    body: JSON.stringify({
-      inputs: [params.text],
-      target_language_code: params.languageCode,
-      speaker: params.speaker,
-      model: modelUsed,
-      pace: params.pace ?? 1.0,
-    }),
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(90_000),
   });
 
   if (!res.ok) {
@@ -169,5 +223,10 @@ export async function synthesizeSpeech(params: {
     throw new Error("Bulbul TTS returned no audio data.");
   }
 
-  return { audioBase64, modelUsed };
+  return {
+    audioBase64,
+    modelLabel,
+    requestId: data?.request_id,
+    warnings: data?.warnings ?? null,
+  };
 }

@@ -7,8 +7,8 @@ export const metadata: Metadata = {
     "Watch the 60-second walkthrough of Samvaad: Multilingual AI Audio Studio & Voice Lab built with Sarvam AI.",
 };
 
-const DEMO_VIDEO_URL =
-  process.env.NEXT_PUBLIC_DEMO_VIDEO_URL || "/demo.mp4";
+const YOUTUBE_EMBED_URL = "https://www.youtube.com/embed/U21eWOWUH1E?rel=0";
+const YOUTUBE_WATCH_URL = "https://youtu.be/U21eWOWUH1E";
 
 export default function DemoPage() {
   return (
@@ -35,18 +35,23 @@ export default function DemoPage() {
             <h1 className="font-display text-[var(--text-xl)] text-[var(--color-ink)]">
               Samvaad Demo
             </h1>
-            <span className="text-xs font-mono-tech text-[var(--color-accent)]">
-              Beta Testers Track
-            </span>
+            <a
+              href={YOUTUBE_WATCH_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs font-mono-tech text-[var(--color-accent)] hover:underline"
+            >
+              Watch on YouTube
+            </a>
           </div>
 
           <div className="ribbon-well overflow-hidden aspect-video bg-[var(--color-band)]">
-            <video
-              controls
-              playsInline
-              preload="metadata"
-              src={DEMO_VIDEO_URL}
-              className="w-full h-full object-contain"
+            <iframe
+              src={YOUTUBE_EMBED_URL}
+              title="Samvaad 60-Second Demo"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              className="w-full h-full border-0"
             />
           </div>
 

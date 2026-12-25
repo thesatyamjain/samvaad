@@ -54,12 +54,13 @@ Return ONLY valid JSON as an array of objects with keys: "speaker" ("A" or "B"),
     },
     body: JSON.stringify({
       model: "sarvam-105b",
+      reasoning_effort: "low",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: `Topic:\n${topic}` },
       ],
       temperature: 0.7,
-      max_tokens: 1200,
+      max_tokens: 4096,
     }),
   });
 
@@ -74,7 +75,10 @@ Return ONLY valid JSON as an array of objects with keys: "speaker" ("A" or "B"),
   // Extract JSON array cleanly even if wrapped in markdown fences
   const match = rawContent.match(/\[[\s\S]*\]/);
   if (!match) {
-    throw new Error("Sarvam 105B did not return a valid dialogue JSON array.");
+    const finish = data?.choices?.[0]?.finish_reason ?? "unknown";
+    throw new Error(
+      `Sarvam 105B did not return a valid dialogue JSON array (finish_reason=${finish}, len=${rawContent.length}).`
+    );
   }
 
   const parsed = JSON.parse(match[0]) as DialogueTurn[];

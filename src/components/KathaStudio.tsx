@@ -78,6 +78,17 @@ export default function KathaStudio() {
     setError(null);
   };
 
+  const safeJson = async (res: Response) => {
+    const text = await res.text();
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new Error(
+        `Server returned ${res.status}: ${text.slice(0, 140) || res.statusText}`
+      );
+    }
+  };
+
   const handleGenerateScript = async () => {
     stopPlayback();
     setError(null);
@@ -98,7 +109,7 @@ export default function KathaStudio() {
           turns: 6,
         }),
       });
-      const data = await res.json();
+      const data = await safeJson(res);
       if (!res.ok) throw new Error(data.error || "Script generation failed");
       setDialogue(data.dialogue);
     } catch (err) {

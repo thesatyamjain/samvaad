@@ -4,8 +4,7 @@ import { LANGUAGES } from "@/lib/presets";
 
 export async function POST(req: NextRequest) {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const body = (await req.json()) as Record<string, any>;
+    const body = (await req.json()) as Record<string, unknown>;
     const topic = String(body.topic || "").trim();
     const languageCode = String(body.languageCode || "hi-IN");
     const tone = String(body.tone || "engaging");

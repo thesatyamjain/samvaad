@@ -3,8 +3,7 @@ import { translateText } from "@/lib/sarvam";
 
 export async function POST(req: NextRequest) {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const body = (await req.json()) as Record<string, any>;
+    const body = (await req.json()) as Record<string, unknown>;
     const texts: string[] = Array.isArray(body.texts)
       ? body.texts.map((t: unknown) => String(t ?? ""))
       : [String(body.text ?? "")];

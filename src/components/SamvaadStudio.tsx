@@ -364,7 +364,13 @@ export default function SamvaadStudio() {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "TTS failed");
-    if (data.modelUsed) setTtsModelBadge(data.modelUsed);
+    if (data.modelUsed) {
+      setTtsModelBadge(
+        String(data.modelUsed).includes("v4")
+          ? "Sarvam's latest TTS model"
+          : data.modelUsed
+      );
+    }
     return {
       ...turn,
       audioBase64: data.audioBase64,
@@ -543,7 +549,13 @@ export default function SamvaadStudio() {
       });
       const data = await safeJson(res);
       if (!res.ok) throw new Error(data.error || "TTS synthesis failed");
-      if (data.modelUsed) setTtsModelBadge(data.modelUsed);
+      if (data.modelUsed) {
+      setTtsModelBadge(
+        String(data.modelUsed).includes("v4")
+          ? "Sarvam's latest TTS model"
+          : data.modelUsed
+      );
+    }
       setLabAudio(data.audioBase64);
       setLabMeta({
         requestId: data.requestId,

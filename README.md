@@ -5,12 +5,13 @@ Built for the **Sarvam AI Year-End Hackathon (Dec 25 – Dec 30, 2026)** — **B
 * **Live App:** [samvaad.satyamjain.workers.dev](https://samvaad.satyamjain.workers.dev)
 * **GitHub Repo:** [github.com/thesatyamjain/samvaad](https://github.com/thesatyamjain/samvaad)
 
-**Samvaad** (*dialogue / conversation*) turns any topic, article, or story prompt into an expressive, two-host Indian-language audio conversation, translates episodes across 10 Indian languages in one click, and includes a **Bulbul Voice Stress-Test Lab** for evaluating speakers, pace, and code-mixed speech.
+**Samvaad** (*dialogue / conversation*) turns any spoken or written topic into an expressive, two-host Indian-language audio conversation, translates episodes across 11 Indian languages in one click, exports full episodes as `.wav`, and includes a **Bulbul Voice Stress-Test Lab** for evaluating speakers, pace, pitch, and expressive tags.
 
 ## Sarvam AI Products Used
-1. **Sarvam 105B** (`/v1/chat/completions`) — Generates structured, natural two-host dialogue scripts with emotion tags.
-2. **Sarvam Translate** (`/translate`, `sarvam-translate:v1`) — Translates generated episodes across 10 Indian languages in real time.
-3. **Bulbul TTS** (`/text-to-speech`, `bulbul:v3` / configurable via `SARVAM_TTS_MODEL` for Beta models) — Synthesizes multi-speaker expressive audio for each host turn and powers the Voice Lab.
+1. **Sarvam 105B** (`/v1/chat/completions`) — Generates structured, natural two-host dialogue scripts with emotion and sound tags.
+2. **Sarvam Translate** (`/translate`, `sarvam-translate:v1`) — Translates generated episodes across 11 Indian languages in real time.
+3. **Bulbul TTS** (`/text-to-speech`, `bulbul:v3` / configurable via `SARVAM_TTS_MODEL` for Sarvam's latest TTS model) — Synthesizes multi-speaker expressive audio for each host turn and powers the Voice Lab.
+4. **Saaras STT** (`/speech-to-text`, `saaras:v3`) — Lets creators speak their podcast topic or story prompt directly in Indian languages.
 
 ## Local Setup
 

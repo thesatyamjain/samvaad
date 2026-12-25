@@ -15,6 +15,8 @@ import {
   Copy,
   Check,
   ChevronDown,
+  Mic,
+  Download,
 } from "lucide-react";
 import {
   LANGUAGES,
@@ -24,6 +26,7 @@ import {
   type StoryPreset,
 } from "@/lib/presets";
 import type { DialogueTurn } from "@/lib/sarvam";
+import { mergeWavBase64Clips } from "@/lib/audio";
 
 interface AudioTurn extends DialogueTurn {
   audioBase64?: string;
@@ -199,9 +202,13 @@ export default function SamvaadStudio() {
   const [isLabLoading, setIsLabLoading] = useState(false);
   const [betaNotes, setBetaNotes] = useState("");
   const [copiedNotes, setCopiedNotes] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [isExportingWav, setIsExportingWav] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopFlagRef = useRef(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -392,6 +399,95 @@ export default function SamvaadStudio() {
       setError(err instanceof Error ? err.message : "Audio failed");
     } finally {
       setActivePlayIndex(null);
+    }
+  };
+
+  const handleToggleRecord = async () => {
+    setError(null);
+    if (isRecording && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const audioBlob = new Blob(chunks, {
+          type: recorder.mimeType || "audio/webm",
+        });
+        if (!audioBlob.size) return;
+
+        setIsTranscribing(true);
+        try {
+          const form = new FormData();
+          form.append("file", audioBlob, "topic.webm");
+          form.append("languageCode", languageCode);
+
+          const res = await fetch("/api/transcribe", {
+            method: "POST",
+            body: form,
+          });
+          const data = await safeJson(res);
+          if (!res.ok) throw new Error(data.error || "Transcription failed");
+          if (data.transcript) {
+            setTopic((prev) =>
+              prev && prev !== STORY_PRESETS[0].topic
+                ? `${prev} ${data.transcript}`
+                : data.transcript
+            );
+          }
+        } catch (err) {
+          setError(
+            err instanceof Error ? err.message : "Could not transcribe audio"
+          );
+        } finally {
+          setIsTranscribing(false);
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+    } catch {
+      setError("Microphone access denied or unavailable in this browser.");
+    }
+  };
+
+  const handleDownloadEpisode = async () => {
+    if (!dialogue.length) return;
+    stopPlayback();
+    setError(null);
+    setIsExportingWav(true);
+    try {
+      const updated = [...dialogue];
+      const clips: string[] = [];
+      for (let i = 0; i < updated.length; i++) {
+        const synthesized = await synthesizeTurn(updated[i]);
+        updated[i] = synthesized;
+        if (synthesized.audioBase64) clips.push(synthesized.audioBase64);
+      }
+      setDialogue(updated);
+
+      const wavBlob = mergeWavBase64Clips(clips);
+      const url = URL.createObjectURL(wavBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `samvaad-${languageCode.toLowerCase()}.wav`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "WAV export failed");
+    } finally {
+      setIsExportingWav(false);
     }
   };
 
@@ -595,12 +691,41 @@ export default function SamvaadStudio() {
               </div>
 
               <div className="pt-4 border-t border-[var(--color-rule)]">
-                <label
-                  htmlFor="studio-topic"
-                  className="block text-sm font-medium text-[var(--color-ink-2)] mb-2"
-                >
-                  Topic, article, or story prompt
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <label
+                    htmlFor="studio-topic"
+                    className="block text-sm font-medium text-[var(--color-ink-2)]"
+                  >
+                    Topic, article, or story prompt
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleToggleRecord}
+                    disabled={isTranscribing}
+                    className={`min-h-[32px] px-2.5 py-1 rounded-[var(--radius-part)] text-xs font-medium border inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,border-color,color] duration-[var(--dur-micro)] ${
+                      isRecording
+                        ? "bg-[var(--color-error-soft)] border-[var(--color-error)] text-[var(--color-error)]"
+                        : "bg-[var(--color-paper)] border-[var(--color-rule)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--metal-hi)]"
+                    }`}
+                  >
+                    {isTranscribing ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
+                        Transcribing…
+                      </>
+                    ) : isRecording ? (
+                      <>
+                        <Square className="h-3 w-3" strokeWidth={1.75} />
+                        Stop mic
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        Speak topic (Saaras)
+                      </>
+                    )}
+                  </button>
+                </div>
                 <div className="ribbon-well p-1">
                   <textarea
                     id="studio-topic"
@@ -768,7 +893,7 @@ export default function SamvaadStudio() {
                   </p>
                 </div>
 
-                <div className="w-full sm:w-auto">
+                <div className="w-full sm:w-auto flex flex-wrap items-center gap-2">
                   {activePlayIndex !== null || isSynthesizingAll ? (
                     <button
                       type="button"
@@ -782,13 +907,32 @@ export default function SamvaadStudio() {
                     <button
                       type="button"
                       onClick={handlePlayAll}
-                      disabled={!dialogue.length}
+                      disabled={!dialogue.length || isExportingWav}
                       className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] ribbon-btn ribbon-btn--primary inline-flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
                     >
                       <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
                       Play Full Episode
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadEpisode}
+                    disabled={!dialogue.length || isExportingWav}
+                    className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] ribbon-btn inline-flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
+                  >
+                    {isExportingWav ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
+                        Exporting…
+                      </>
+                    ) : (
+                      <>
+                        <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        Export WAV
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
 

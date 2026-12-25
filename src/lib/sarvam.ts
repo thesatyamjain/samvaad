@@ -230,3 +230,46 @@ export async function synthesizeSpeech(params: {
     warnings: data?.warnings ?? null,
   };
 }
+
+/**
+ * Product 4: Saaras STT (/speech-to-text, saaras:v3)
+ * Transcribes spoken audio into text across Indian languages.
+ */
+export async function transcribeAudio(params: {
+  audioBlob: Blob;
+  filename?: string;
+  languageCode?: string;
+}): Promise<{ transcript: string; languageCode: string; requestId?: string }> {
+  const apiKey = getApiKey();
+  const formData = new FormData();
+  formData.append("model", "saaras:v3");
+  if (params.languageCode) {
+    formData.append("language_code", params.languageCode);
+  }
+  formData.append(
+    "file",
+    params.audioBlob,
+    params.filename || "recording.webm"
+  );
+
+  const res = await fetch(`${SARVAM_BASE_URL}/speech-to-text`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: formData,
+    signal: AbortSignal.timeout(30_000),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Saaras STT error (${res.status}): ${errText}`);
+  }
+
+  const data = await res.json();
+  return {
+    transcript: String(data?.transcript ?? "").trim(),
+    languageCode: String(data?.language_code ?? params.languageCode ?? "hi-IN"),
+    requestId: data?.request_id,
+  };
+}

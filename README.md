@@ -13,8 +13,8 @@ Built for the **Sarvam AI Year-End Hackathon (Dec 25 – Dec 30, 2026)** — **B
 
 1. Clone the repository and install dependencies:
    ```bash
-   git clone https://github.com/thesatyamjain/sarvam-hackathon.git
-   cd sarvam-hackathon
+   git clone https://github.com/thesatyamjain/katha-studio.git
+   cd katha-studio
    npm install
    ```
 

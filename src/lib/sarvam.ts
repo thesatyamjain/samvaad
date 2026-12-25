@@ -88,7 +88,7 @@ Return ONLY valid JSON as an array of objects with keys: "speaker" ("A" or "B"),
       { role: "user", content: `Topic:\n${topic}` },
     ],
     temperature: 0.7,
-    max_tokens: 4096,
+    max_tokens: isSarvamFlagship ? 8192 : 4096,
   };
   if (isSarvamFlagship) {
     payload.reasoning_effort = "low";

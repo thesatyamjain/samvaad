@@ -11,8 +11,9 @@ import {
   Loader2,
   Sliders,
   Radio,
-  CheckCircle2,
   AlertCircle,
+  Copy,
+  Check,
 } from "lucide-react";
 import { LANGUAGES, SPEAKERS, STORY_PRESETS, type StoryPreset } from "@/lib/presets";
 import type { DialogueTurn } from "@/lib/sarvam";
@@ -43,7 +44,7 @@ export default function KathaStudio() {
 
   // Voice Lab state
   const [labText, setLabText] = useState(
-    "Namaste! Welcome to Katha Studio — testing expressive Indian voices with Sarvam AI."
+    "Namaste! Welcome to Katha Studio, testing expressive Indian voices with Sarvam AI."
   );
   const [labLang, setLabLang] = useState("hi-IN");
   const [labSpeaker, setLabSpeaker] = useState("ritu");
@@ -51,16 +52,29 @@ export default function KathaStudio() {
   const [labAudio, setLabAudio] = useState<string | null>(null);
   const [isLabLoading, setIsLabLoading] = useState(false);
   const [betaNotes, setBetaNotes] = useState("");
+  const [copiedNotes, setCopiedNotes] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopFlagRef = useRef(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab");
+    if (tab === "voicelab" || tab === "studio") {
+      setActiveTab(tab);
+    }
     return () => {
       stopFlagRef.current = true;
       audioRef.current?.pause();
     };
   }, []);
+
+  const switchTab = (tab: "studio" | "voicelab") => {
+    setActiveTab(tab);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", tab);
+    window.history.replaceState({}, "", url.toString());
+  };
 
   const stopPlayback = () => {
     stopFlagRef.current = true;
@@ -262,123 +276,171 @@ export default function KathaStudio() {
     }
   };
 
+  const handleCopyNotes = async () => {
+    if (!betaNotes.trim()) return;
+    try {
+      await navigator.clipboard.writeText(betaNotes);
+      setCopiedNotes(true);
+      window.setTimeout(() => setCopiedNotes(false), 1800);
+    } catch {
+      setError("Could not copy notes to clipboard");
+    }
+  };
+
+  const activeLanguage = LANGUAGES.find((l) => l.code === languageCode);
+  const synthesizedCount = dialogue.filter((t) => Boolean(t.audioBase64)).length;
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      {/* Top Bar */}
-      <header className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
-              <Radio className="h-5 w-5 text-white" />
+    <div className="min-h-full flex flex-col">
+      {/* Sticky Console Header */}
+      <header className="sticky top-0 z-[var(--z-sticky-nav)] border-b border-[var(--color-rule)] bg-[var(--color-paper)]">
+        <div className="container py-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="h-10 w-10 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] flex items-center justify-center shadow-[var(--edge-light),var(--shadow-part)]">
+              <Radio className="h-4 w-4 text-[var(--color-accent)]" strokeWidth={1.75} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight">Katha Studio</h1>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                  Beta Testers Track
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">
-                Multilingual Two-Host Audio Studio &amp; Bulbul Voice Lab
+              <h1 className="font-display text-[var(--text-lg)] font-medium leading-tight text-[var(--color-ink)]">
+                Katha Studio
+              </h1>
+              <p className="text-xs text-[var(--color-muted)]">
+                Multilingual two-host audio studio and voice lab
               </p>
             </div>
           </div>
 
-          {/* Sarvam Products Active Pills */}
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-300 flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              Sarvam 105B
-            </span>
-            <span className="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-300 flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-              Sarvam Translate
-            </span>
-            <span className="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-amber-300 flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-amber-400" />
-              {ttsModelBadge}
-            </span>
+          {/* Mode Switcher */}
+          <nav
+            aria-label="Studio workspace"
+            className="ribbon-well p-1 inline-flex items-center gap-1"
+          >
+            <button
+              type="button"
+              aria-pressed={activeTab === "studio"}
+              onClick={() => switchTab("studio")}
+              className={`px-4 py-2 rounded-[6px] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-[background-color,color,box-shadow] duration-[var(--dur-micro)] ${
+                activeTab === "studio"
+                  ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)] shadow-[var(--shadow-part)]"
+                  : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+              }`}
+            >
+              <Mic2 className="h-4 w-4" strokeWidth={1.75} />
+              Podcast Studio
+            </button>
+            <button
+              type="button"
+              aria-pressed={activeTab === "voicelab"}
+              onClick={() => switchTab("voicelab")}
+              className={`px-4 py-2 rounded-[6px] text-sm font-medium inline-flex items-center gap-2 cursor-pointer transition-[background-color,color,box-shadow] duration-[var(--dur-micro)] ${
+                activeTab === "voicelab"
+                  ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)] shadow-[var(--shadow-part)]"
+                  : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+              }`}
+            >
+              <Sliders className="h-4 w-4" strokeWidth={1.75} />
+              Voice Lab
+            </button>
+          </nav>
+
+          {/* Active Engine Readout */}
+          <div className="hidden md:flex items-center divide-x divide-[var(--color-rule)] border border-[var(--color-rule)] rounded-[var(--radius-part)] bg-[var(--color-paper-2)] text-xs font-mono-tech">
+            <span className="px-3 py-1.5 text-[var(--color-ink-2)]">Sarvam 105B</span>
+            <span className="px-3 py-1.5 text-[var(--color-ink-2)]">Translate v1</span>
+            <span className="px-3 py-1.5 text-[var(--color-accent)]">{ttsModelBadge}</span>
           </div>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-        {/* Mode Switcher */}
-        <div className="flex items-center gap-2 mb-6">
-          <button
-            onClick={() => setActiveTab("studio")}
-            className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition ${
-              activeTab === "studio"
-                ? "bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20"
-                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
-            }`}
-          >
-            <Mic2 className="h-4 w-4" />
-            Podcast Studio
-          </button>
-          <button
-            onClick={() => setActiveTab("voicelab")}
-            className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition ${
-              activeTab === "voicelab"
-                ? "bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20"
-                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
-            }`}
-          >
-            <Sliders className="h-4 w-4" />
-            Voice Lab (Beta Eval)
-          </button>
-        </div>
-
+      <main className="container py-8 flex-1">
         {error && (
-          <div className="mb-6 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
+          <div
+            role="alert"
+            className="mb-6 px-4 py-3 rounded-[var(--radius-part)] border border-[var(--color-error)] bg-[var(--color-error-soft)] text-[var(--color-ink)] text-sm flex items-center justify-between gap-3"
+          >
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="h-4 w-4 text-[var(--color-error)] shrink-0" strokeWidth={1.75} />
+              <span>{error}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              className="text-xs text-[var(--color-muted)] hover:text-[var(--color-ink)] cursor-pointer"
+            >
+              Dismiss
+            </button>
           </div>
         )}
 
         {activeTab === "studio" ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Left Controls */}
-            <section className="lg:col-span-5 space-y-5 bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+            {/* Left Desk: Episode Controls */}
+            <section
+              aria-label="Episode configuration"
+              className="lg:col-span-5 ribbon-panel p-6 space-y-6"
+            >
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                  1-Click Demo Presets
-                </p>
+                <div className="flex items-baseline justify-between mb-2.5">
+                  <span className="text-sm font-medium text-[var(--color-ink-2)]">
+                    Story presets
+                  </span>
+                  <span className="text-xs text-[var(--color-muted)]">
+                    One-click prompts
+                  </span>
+                </div>
                 <div className="flex flex-wrap gap-2">
-                  {STORY_PRESETS.map((preset) => (
-                    <button
-                      key={preset.id}
-                      onClick={() => applyPreset(preset)}
-                      className="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
-                    >
-                      {preset.title}
-                    </button>
-                  ))}
+                  {STORY_PRESETS.map((preset) => {
+                    const isSelected = topic === preset.topic;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => applyPreset(preset)}
+                        className={`text-xs px-3 py-1.5 rounded-[var(--radius-part)] border cursor-pointer transition-[background-color,border-color,color] duration-[var(--dur-micro)] ${
+                          isSelected
+                            ? "bg-[var(--color-accent-soft)] border-[var(--color-accent)] text-[var(--color-ink)]"
+                            : "bg-[var(--color-paper)] border-[var(--color-rule)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--metal-hi)]"
+                        }`}
+                      >
+                        {preset.title}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-200 mb-1.5">
-                  Topic, Article, or Story Prompt
+              <div className="pt-4 border-t border-[var(--color-rule)]">
+                <label
+                  htmlFor="studio-topic"
+                  className="block text-sm font-medium text-[var(--color-ink-2)] mb-2"
+                >
+                  Topic, article, or story prompt
                 </label>
-                <textarea
-                  rows={4}
-                  value={topic}
-                  onChange={(e) => setTopic(e.target.value)}
-                  placeholder="Paste any topic, news, or story..."
-                  className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/60"
-                />
+                <div className="ribbon-well p-1">
+                  <textarea
+                    id="studio-topic"
+                    rows={4}
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                    placeholder="Paste any topic, news, or story..."
+                    className="w-full bg-transparent px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none resize-y"
+                  />
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">
+                  <label
+                    htmlFor="studio-language"
+                    className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
+                  >
                     Language
                   </label>
                   <select
+                    id="studio-language"
                     value={languageCode}
                     onChange={(e) => setLanguageCode(e.target.value)}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-slate-100"
+                    className="w-full ribbon-well px-3 py-2.5 text-sm text-[var(--color-ink)] cursor-pointer"
                   >
                     {LANGUAGES.map((l) => (
                       <option key={l.code} value={l.code}>
@@ -389,15 +451,17 @@ export default function KathaStudio() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">
+                  <label
+                    htmlFor="studio-tone"
+                    className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
+                  >
                     Tone
                   </label>
                   <select
+                    id="studio-tone"
                     value={tone}
-                    onChange={(e) =>
-                      setTone(e.target.value as StoryPreset["tone"])
-                    }
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-slate-100"
+                    onChange={(e) => setTone(e.target.value as StoryPreset["tone"])}
+                    className="w-full ribbon-well px-3 py-2.5 text-sm text-[var(--color-ink)] cursor-pointer"
                   >
                     <option value="engaging">Engaging</option>
                     <option value="debate">Friendly Debate</option>
@@ -407,248 +471,19 @@ export default function KathaStudio() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">
-                    Host A Voice
+                  <label
+                    htmlFor="studio-host-a"
+                    className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
+                  >
+                    Host A voice
                   </label>
                   <select
+                    id="studio-host-a"
                     value={hostASpeaker}
                     onChange={(e) => setHostASpeaker(e.target.value)}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-slate-100"
-                  >
-                    {SPEAKERS.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} — {s.role}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">
-                    Host B Voice
-                  </label>
-                  <select
-                    value={hostBSpeaker}
-                    onChange={(e) => setHostBSpeaker(e.target.value)}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-slate-100"
-                  >
-                    {SPEAKERS.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} — {s.role}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between text-xs text-slate-400 mb-1">
-                  <span>Voice Pace</span>
-                  <span>{pace.toFixed(2)}x</span>
-                </div>
-                <input
-                  type="range"
-                  min={0.75}
-                  max={1.35}
-                  step={0.05}
-                  value={pace}
-                  onChange={(e) => setPace(parseFloat(e.target.value))}
-                  className="w-full accent-amber-500"
-                />
-              </div>
-
-              <button
-                onClick={handleGenerateScript}
-                disabled={isGeneratingScript || !topic.trim()}
-                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50 transition cursor-pointer"
-              >
-                {isGeneratingScript ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Writing with Sarvam 105B...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    Generate 2-Host Script
-                  </>
-                )}
-              </button>
-            </section>
-
-            {/* Right Script & Audio Player */}
-            <section className="lg:col-span-7 bg-slate-900/60 border border-slate-800 rounded-2xl p-5 flex flex-col">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
-                <div>
-                  <h2 className="text-base font-semibold">
-                    Episode Script &amp; Audio
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    Translate instantly with Sarvam Translate, then voice with{" "}
-                    {ttsModelBadge}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {activePlayIndex !== null || isSynthesizingAll ? (
-                    <button
-                      onClick={stopPlayback}
-                      className="px-3.5 py-2 rounded-xl bg-red-500/20 text-red-300 border border-red-500/40 text-xs font-semibold flex items-center gap-1.5"
-                    >
-                      <Square className="h-3.5 w-3.5" />
-                      Stop
-                    </button>
-                  ) : (
-                    <button
-                      onClick={handlePlayAll}
-                      disabled={!dialogue.length}
-                      className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
-                    >
-                      <Play className="h-3.5 w-3.5" />
-                      Play Full Episode
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Quick Language Switcher using Sarvam Translate */}
-              {dialogue.length > 0 && (
-                <div className="py-3 border-b border-slate-800/80 flex items-center gap-2 overflow-x-auto">
-                  <span className="text-xs text-slate-400 flex items-center gap-1 shrink-0">
-                    <Languages className="h-3.5 w-3.5" />
-                    Translate:
-                  </span>
-                  {LANGUAGES.slice(0, 6).map((lang) => (
-                    <button
-                      key={lang.code}
-                      disabled={isTranslating}
-                      onClick={() => handleTranslateDialogue(lang.code)}
-                      className={`text-xs px-2.5 py-1 rounded-lg shrink-0 border transition ${
-                        languageCode === lang.code
-                          ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
-                          : "bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700"
-                      }`}
-                    >
-                      {lang.label}
-                    </button>
-                  ))}
-                  {isTranslating && (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400 shrink-0" />
-                  )}
-                </div>
-              )}
-
-              {/* Dialogue Turns */}
-              <div className="mt-4 space-y-3 flex-1">
-                {!dialogue.length ? (
-                  <div className="h-64 flex flex-col items-center justify-center text-center text-slate-500 px-6">
-                    <Volume2 className="h-10 w-10 mb-3 opacity-40" />
-                    <p className="text-sm font-medium text-slate-300">
-                      Ready to record your first episode
-                    </p>
-                    <p className="text-xs mt-1 max-w-sm">
-                      Pick a 1-click preset or enter any topic, then click{" "}
-                      <span className="text-amber-400">
-                        Generate 2-Host Script
-                      </span>
-                      .
-                    </p>
-                  </div>
-                ) : (
-                  dialogue.map((turn, idx) => {
-                    const isActive = activePlayIndex === idx;
-                    const isHostA = turn.speaker === "A";
-                    return (
-                      <div
-                        key={idx}
-                        className={`p-3.5 rounded-xl border transition ${
-                          isActive
-                            ? "bg-amber-500/10 border-amber-500/50"
-                            : "bg-slate-950/70 border-slate-800/80"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`text-xs font-semibold px-2 py-0.5 rounded-md ${
-                                isHostA
-                                  ? "bg-sky-500/15 text-sky-300"
-                                  : "bg-purple-500/15 text-purple-300"
-                              }`}
-                            >
-                              {turn.speakerName}
-                            </span>
-                            <span className="text-[11px] text-slate-500">
-                              {turn.emotion}
-                            </span>
-                          </div>
-                          <button
-                            onClick={() => handlePlaySingle(idx)}
-                            className="text-xs text-slate-300 hover:text-amber-400 flex items-center gap-1 cursor-pointer"
-                          >
-                            <Play className="h-3 w-3" />
-                            {turn.audioBase64 ? "Replay" : "Speak"}
-                          </button>
-                        </div>
-                        <p className="text-sm text-slate-200 leading-relaxed">
-                          {turn.text}
-                        </p>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </section>
-          </div>
-        ) : (
-          /* Voice Lab Tab */
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <section className="lg:col-span-7 bg-slate-900/60 border border-slate-800 rounded-2xl p-5 space-y-4">
-              <div>
-                <h2 className="text-base font-semibold">
-                  Bulbul Voice Stress-Test Lab
-                </h2>
-                <p className="text-xs text-slate-400">
-                  Test speakers, regional accents, code-mixed Hinglish, and pace
-                  on <code className="text-amber-300">{ttsModelBadge}</code>
-                </p>
-              </div>
-
-              <textarea
-                rows={4}
-                value={labText}
-                onChange={(e) => setLabText(e.target.value)}
-                className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 text-sm text-slate-100"
-              />
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1">
-                    Language
-                  </label>
-                  <select
-                    value={labLang}
-                    onChange={(e) => setLabLang(e.target.value)}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm"
-                  >
-                    {LANGUAGES.map((l) => (
-                      <option key={l.code} value={l.code}>
-                        {l.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1">
-                    Speaker
-                  </label>
-                  <select
-                    value={labSpeaker}
-                    onChange={(e) => setLabSpeaker(e.target.value)}
-                    className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-sm"
+                    className="w-full ribbon-well px-3 py-2.5 text-sm text-[var(--color-ink)] cursor-pointer"
                   >
                     {SPEAKERS.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -659,41 +494,343 @@ export default function KathaStudio() {
                 </div>
 
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">
-                    Pace ({labPace.toFixed(2)}x)
+                  <label
+                    htmlFor="studio-host-b"
+                    className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
+                  >
+                    Host B voice
                   </label>
+                  <select
+                    id="studio-host-b"
+                    value={hostBSpeaker}
+                    onChange={(e) => setHostBSpeaker(e.target.value)}
+                    className="w-full ribbon-well px-3 py-2.5 text-sm text-[var(--color-ink)] cursor-pointer"
+                  >
+                    {SPEAKERS.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <div className="flex items-baseline justify-between mb-2">
+                  <label
+                    htmlFor="studio-pace"
+                    className="text-xs font-medium text-[var(--color-muted)]"
+                  >
+                    Voice pace
+                  </label>
+                  <span className="text-xs font-mono-tech text-[var(--color-ink)]">
+                    {pace.toFixed(2)}x
+                  </span>
+                </div>
+                <input
+                  id="studio-pace"
+                  type="range"
+                  min={0.75}
+                  max={1.35}
+                  step={0.05}
+                  value={pace}
+                  onChange={(e) => setPace(parseFloat(e.target.value))}
+                  className="ribbon-fader"
+                />
+                <div className="flex justify-between text-[11px] font-mono-tech text-[var(--color-muted)] mt-1.5">
+                  <span>0.75x</span>
+                  <span>1.00x</span>
+                  <span>1.35x</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleGenerateScript}
+                disabled={isGeneratingScript || !topic.trim()}
+                className="w-full ribbon-btn ribbon-btn--primary min-h-[52px] inline-flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-50 cursor-pointer"
+              >
+                {isGeneratingScript ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                    Writing with Sarvam 105B…
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4" strokeWidth={1.75} />
+                    Generate 2-Host Script
+                  </>
+                )}
+              </button>
+            </section>
+
+            {/* Right Stage: Episode Script & Audio Transport */}
+            <section
+              aria-label="Episode script and audio"
+              className="lg:col-span-7 ribbon-panel p-6 flex flex-col min-h-[520px]"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[var(--color-rule)]">
+                <div>
+                  <h2 className="font-display text-[var(--text-xl)] text-[var(--color-ink)]">
+                    Episode script and audio
+                  </h2>
+                  <p className="text-xs text-[var(--color-muted)] mt-1">
+                    {dialogue.length > 0
+                      ? `${dialogue.length} turns in ${activeLanguage?.label ?? languageCode} (${synthesizedCount} voiced)`
+                      : `Translate in one click, then voice with ${ttsModelBadge}`}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {activePlayIndex !== null || isSynthesizingAll ? (
+                    <button
+                      type="button"
+                      onClick={stopPlayback}
+                      className="ribbon-btn border-[var(--color-error)] bg-[var(--color-error-soft)] text-[var(--color-ink)] inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <Square className="h-3.5 w-3.5 text-[var(--color-error)]" strokeWidth={1.75} />
+                      Stop playback
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handlePlayAll}
+                      disabled={!dialogue.length}
+                      className="ribbon-btn ribbon-btn--primary inline-flex items-center gap-2 disabled:opacity-40 cursor-pointer"
+                    >
+                      <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      Play Full Episode
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* 10-Language Sarvam Translate Bar */}
+              {dialogue.length > 0 && (
+                <div className="py-3.5 border-b border-[var(--color-rule)] flex items-center gap-2 overflow-x-auto">
+                  <span className="text-xs text-[var(--color-muted)] inline-flex items-center gap-1.5 shrink-0 pr-1">
+                    <Languages className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    Translate:
+                  </span>
+                  {LANGUAGES.map((lang) => {
+                    const isCurrent = languageCode === lang.code;
+                    return (
+                      <button
+                        key={lang.code}
+                        type="button"
+                        aria-pressed={isCurrent}
+                        disabled={isTranslating}
+                        onClick={() => handleTranslateDialogue(lang.code)}
+                        className={`text-xs px-2.5 py-1.5 rounded-[var(--radius-part)] shrink-0 border cursor-pointer transition-[background-color,border-color,color] duration-[var(--dur-micro)] disabled:opacity-50 ${
+                          isCurrent
+                            ? "bg-[var(--color-accent-soft)] text-[var(--color-ink)] border-[var(--color-accent)]"
+                            : "bg-[var(--color-paper)] text-[var(--color-muted)] border-[var(--color-rule)] hover:text-[var(--color-ink)] hover:border-[var(--metal-hi)]"
+                        }`}
+                      >
+                        {lang.label}
+                      </button>
+                    );
+                  })}
+                  {isTranslating && (
+                    <Loader2
+                      className="h-3.5 w-3.5 animate-spin text-[var(--color-accent)] shrink-0"
+                      strokeWidth={1.75}
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* Dialogue Turns on Hairlines */}
+              <div className="flex-1 flex flex-col">
+                {!dialogue.length ? (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-16">
+                    <div className="h-12 w-12 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] flex items-center justify-center mb-4">
+                      <Volume2 className="h-5 w-5 text-[var(--color-muted)]" strokeWidth={1.75} />
+                    </div>
+                    <p className="text-sm font-medium text-[var(--color-ink)]">
+                      Ready to record your first episode
+                    </p>
+                    <p className="text-xs text-[var(--color-muted)] mt-1.5 max-w-sm leading-relaxed">
+                      Pick a story preset or enter your own topic on the left, then select{" "}
+                      <span className="text-[var(--color-accent)]">Generate 2-Host Script</span>.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[var(--color-rule)]">
+                    {dialogue.map((turn, idx) => {
+                      const isActive = activePlayIndex === idx;
+                      const isHostA = turn.speaker === "A";
+                      return (
+                        <article
+                          key={idx}
+                          className={`py-4 px-3 -mx-3 rounded-[var(--radius-part)] transition-[background-color] duration-[var(--dur-micro)] ${
+                            isActive ? "bg-[var(--color-accent-soft)]" : ""
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-3 mb-2">
+                            <div className="flex items-baseline gap-2.5">
+                              <span
+                                className={`text-sm font-medium ${
+                                  isHostA
+                                    ? "text-[var(--color-accent)]"
+                                    : "text-[var(--color-ink)]"
+                                }`}
+                              >
+                                {turn.speakerName}
+                              </span>
+                              <span className="text-xs text-[var(--color-muted)]">
+                                {turn.emotion}
+                              </span>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handlePlaySingle(idx)}
+                              className="text-xs font-medium text-[var(--color-muted)] hover:text-[var(--color-accent)] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] cursor-pointer transition-[color,border-color] duration-[var(--dur-micro)]"
+                            >
+                              <Play className="h-3 w-3" strokeWidth={1.75} />
+                              {turn.audioBase64 ? "Replay" : "Speak"}
+                            </button>
+                          </div>
+                          <p className="text-[var(--text-md)] text-[var(--color-ink-2)] leading-relaxed">
+                            {turn.text}
+                          </p>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
+        ) : (
+          /* Voice Lab Tab */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+            <section
+              aria-label="Bulbul voice stress-test lab"
+              className="lg:col-span-7 ribbon-panel p-6 space-y-5"
+            >
+              <div>
+                <h2 className="font-display text-[var(--text-xl)] text-[var(--color-ink)]">
+                  Bulbul Voice Stress-Test Lab
+                </h2>
+                <p className="text-xs text-[var(--color-muted)] mt-1">
+                  Evaluate speakers, regional accents, code-mixed Hinglish, and pace on{" "}
+                  <code className="font-mono-tech text-[var(--color-accent)]">
+                    {ttsModelBadge}
+                  </code>
+                </p>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="lab-text"
+                  className="block text-sm font-medium text-[var(--color-ink-2)] mb-2"
+                >
+                  Test utterance
+                </label>
+                <div className="ribbon-well p-1">
+                  <textarea
+                    id="lab-text"
+                    rows={4}
+                    value={labText}
+                    onChange={(e) => setLabText(e.target.value)}
+                    className="w-full bg-transparent px-3 py-2 text-sm text-[var(--color-ink)] focus:outline-none resize-y"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label
+                    htmlFor="lab-lang"
+                    className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
+                  >
+                    Language
+                  </label>
+                  <select
+                    id="lab-lang"
+                    value={labLang}
+                    onChange={(e) => setLabLang(e.target.value)}
+                    className="w-full ribbon-well px-3 py-2.5 text-sm text-[var(--color-ink)] cursor-pointer"
+                  >
+                    {LANGUAGES.map((l) => (
+                      <option key={l.code} value={l.code}>
+                        {l.label} ({l.nativeLabel})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="lab-speaker"
+                    className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
+                  >
+                    Speaker
+                  </label>
+                  <select
+                    id="lab-speaker"
+                    value={labSpeaker}
+                    onChange={(e) => setLabSpeaker(e.target.value)}
+                    className="w-full ribbon-well px-3 py-2.5 text-sm text-[var(--color-ink)] cursor-pointer"
+                  >
+                    {SPEAKERS.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <div className="flex items-baseline justify-between mb-2">
+                    <label
+                      htmlFor="lab-pace"
+                      className="text-xs font-medium text-[var(--color-muted)]"
+                    >
+                      Pace
+                    </label>
+                    <span className="text-xs font-mono-tech text-[var(--color-ink)]">
+                      {labPace.toFixed(2)}x
+                    </span>
+                  </div>
                   <input
+                    id="lab-pace"
                     type="range"
                     min={0.75}
                     max={1.35}
                     step={0.05}
                     value={labPace}
                     onChange={(e) => setLabPace(parseFloat(e.target.value))}
-                    className="w-full accent-amber-500 mt-2"
+                    className="ribbon-fader mt-1.5"
                   />
                 </div>
               </div>
 
-              <button
-                onClick={handleLabTest}
-                disabled={isLabLoading || !labText.trim()}
-                className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm flex items-center gap-2 disabled:opacity-50 cursor-pointer"
-              >
-                {isLabLoading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Synthesizing...
-                  </>
-                ) : (
-                  <>
-                    <Volume2 className="h-4 w-4" />
-                    Synthesize &amp; Play
-                  </>
-                )}
-              </button>
+              <div className="pt-1 flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={handleLabTest}
+                  disabled={isLabLoading || !labText.trim()}
+                  className="ribbon-btn ribbon-btn--primary min-h-[48px] inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-50 cursor-pointer"
+                >
+                  {isLabLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                      Synthesizing…
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-4 w-4" strokeWidth={1.75} />
+                      Synthesize &amp; Play
+                    </>
+                  )}
+                </button>
+              </div>
 
               {labAudio && (
-                <div className="pt-2">
+                <div className="pt-4 border-t border-[var(--color-rule)]">
                   <audio
                     controls
                     src={`data:audio/wav;base64,${labAudio}`}
@@ -703,22 +840,50 @@ export default function KathaStudio() {
               )}
             </section>
 
-            <section className="lg:col-span-5 bg-slate-900/60 border border-slate-800 rounded-2xl p-5 space-y-3">
-              <h3 className="text-sm font-semibold">
-                Beta Tester Feedback Notes (+10 Leaderboard Pts)
-              </h3>
-              <p className="text-xs text-slate-400">
-                Jot down voice naturalness, code-mixing accuracy, or pronunciation
-                observations while testing, then submit to Sarvam&apos;s feedback
-                form.
+            <section
+              aria-label="Beta tester feedback notes"
+              className="lg:col-span-5 ribbon-panel p-6 space-y-4"
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="font-display text-[var(--text-lg)] text-[var(--color-ink)]">
+                  Beta Tester Feedback Notes
+                </h3>
+                <button
+                  type="button"
+                  onClick={handleCopyNotes}
+                  disabled={!betaNotes.trim()}
+                  className="text-xs text-[var(--color-muted)] hover:text-[var(--color-ink)] inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                >
+                  {copiedNotes ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[var(--color-success)]" strokeWidth={1.75} />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      Copy notes
+                    </>
+                  )}
+                </button>
+              </div>
+              <p className="text-xs text-[var(--color-muted)] leading-relaxed">
+                Jot down voice naturalness, code-mixing accuracy, or pronunciation observations
+                while testing, then submit to Sarvam&apos;s feedback form.
               </p>
-              <textarea
-                rows={7}
-                value={betaNotes}
-                onChange={(e) => setBetaNotes(e.target.value)}
-                placeholder="- Hinglish pronunciation on 'UPI' was crisp...&#10;- Pace at 1.1x feels most natural for conversational dialogue..."
-                className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 text-sm text-slate-100"
-              />
+              <div className="ribbon-well p-1">
+                <textarea
+                  rows={8}
+                  value={betaNotes}
+                  onChange={(e) => setBetaNotes(e.target.value)}
+                  placeholder="- Hinglish pronunciation on 'UPI' was crisp...&#10;- Pace at 1.1x feels most natural for conversational dialogue..."
+                  className="w-full bg-transparent px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none resize-y"
+                />
+              </div>
+              <div className="flex justify-between text-xs font-mono-tech text-[var(--color-muted)]">
+                <span>{betaNotes.length} chars</span>
+                <span>{betaNotes.trim() ? betaNotes.trim().split(/\r?\n/).length : 0} lines</span>
+              </div>
             </section>
           </div>
         )}

@@ -249,10 +249,12 @@ export default function SamvaadStudio() {
     setError(null);
   };
 
-  const safeJson = async (res: Response) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const safeJson = async (res: Response): Promise<Record<string, any>> => {
     const text = await res.text();
     try {
-      return JSON.parse(text);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return JSON.parse(text) as Record<string, any>;
     } catch {
       throw new Error(
         `Server returned ${res.status}: ${text.slice(0, 140) || res.statusText}`
@@ -271,7 +273,7 @@ export default function SamvaadStudio() {
       });
       const data = await safeJson(res);
       if (res.ok) {
-        setPrismEval(data);
+        setPrismEval(data as PrismEvaluation);
       }
     } catch {
       // Non-blocking quality badge
@@ -331,7 +333,7 @@ export default function SamvaadStudio() {
           targetLanguageCode: targetCode,
         }),
       });
-      const data = await res.json();
+      const data = await safeJson(res);
       if (!res.ok) throw new Error(data.error || "Translation failed");
 
       setLanguageCode(targetCode);
@@ -362,7 +364,7 @@ export default function SamvaadStudio() {
         pace,
       }),
     });
-    const data = await res.json();
+    const data = await safeJson(res);
     if (!res.ok) throw new Error(data.error || "TTS failed");
     if (data.modelUsed) setTtsModelBadge(data.modelUsed);
     return {
@@ -1049,6 +1051,74 @@ export default function SamvaadStudio() {
                       </span>
                     </div>
                   ) : null}
+                </div>
+              )}
+
+              {/* Studio Transport Deck */}
+              {dialogue.length > 0 && (
+                <div className="my-3 p-3.5 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`h-2.5 w-2.5 rounded-full shrink-0 ${
+                          activePlayIndex !== null
+                            ? "bg-[var(--color-accent)] animate-pulse"
+                            : isSynthesizingAll
+                              ? "bg-[var(--color-accent)] animate-ping"
+                              : "bg-[var(--color-rule)]"
+                        }`}
+                      />
+                      <span className="text-xs font-medium text-[var(--color-ink)] truncate">
+                        {isSynthesizingAll
+                          ? "Synthesizing episode audio…"
+                          : activePlayIndex !== null
+                            ? `Playing: ${dialogue[activePlayIndex]?.speakerName} (Turn ${activePlayIndex + 1}/${dialogue.length})`
+                            : `${synthesizedCount}/${dialogue.length} turns voiced · Ready`}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={activePlayIndex === null || activePlayIndex <= 0}
+                        onClick={() =>
+                          activePlayIndex !== null &&
+                          activePlayIndex > 0 &&
+                          handlePlaySingle(activePlayIndex - 1)
+                        }
+                        className="px-2 py-1 text-[11px] font-mono-tech rounded-[var(--radius-part)] border border-[var(--color-rule)] text-[var(--color-muted)] hover:text-[var(--color-ink)] disabled:opacity-35 cursor-pointer"
+                      >
+                        Prev
+                      </button>
+                      <button
+                        type="button"
+                        disabled={
+                          activePlayIndex === null ||
+                          activePlayIndex >= dialogue.length - 1
+                        }
+                        onClick={() =>
+                          activePlayIndex !== null &&
+                          activePlayIndex < dialogue.length - 1 &&
+                          handlePlaySingle(activePlayIndex + 1)
+                        }
+                        className="px-2 py-1 text-[11px] font-mono-tech rounded-[var(--radius-part)] border border-[var(--color-rule)] text-[var(--color-muted)] hover:text-[var(--color-ink)] disabled:opacity-35 cursor-pointer"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="h-1.5 w-full rounded-full bg-[var(--color-rule)] overflow-hidden">
+                    <div
+                      className="h-full bg-[var(--color-accent)] transition-[width] duration-300"
+                      style={{
+                        width:
+                          activePlayIndex !== null
+                            ? `${((activePlayIndex + 1) / dialogue.length) * 100}%`
+                            : `${(synthesizedCount / dialogue.length) * 100}%`,
+                      }}
+                    />
+                  </div>
                 </div>
               )}
 

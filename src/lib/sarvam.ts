@@ -108,7 +108,8 @@ Return ONLY valid JSON as an array of objects with keys: "speaker" ("A" or "B"),
     throw new Error(`${model} error (${res.status}): ${errText}`);
   }
 
-  const data = await res.json();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const data = (await res.json()) as Record<string, any>;
   const rawContent: string = data?.choices?.[0]?.message?.content ?? "";
 
   // Extract JSON array cleanly even if wrapped in markdown fences
@@ -165,7 +166,8 @@ export async function translateText(params: {
     throw new Error(`Sarvam Translate error (${res.status}): ${errText}`);
   }
 
-  const data = await res.json();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const data = (await res.json()) as Record<string, any>;
   return data.translated_text ?? input;
 }
 
@@ -227,7 +229,8 @@ export async function synthesizeSpeech(params: {
     throw new Error(`Bulbul TTS error (${res.status}): ${errText}`);
   }
 
-  const data = await res.json();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const data = (await res.json()) as Record<string, any>;
   const audioBase64: string | undefined = data?.audios?.[0];
   if (!audioBase64) {
     throw new Error("Bulbul TTS returned no audio data.");
@@ -276,7 +279,8 @@ export async function transcribeAudio(params: {
     throw new Error(`Saaras STT error (${res.status}): ${errText}`);
   }
 
-  const data = await res.json();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const data = (await res.json()) as Record<string, any>;
   return {
     transcript: String(data?.transcript ?? "").trim(),
     languageCode: String(data?.language_code ?? params.languageCode ?? "hi-IN"),
@@ -341,7 +345,8 @@ export async function evaluateScriptWithPrism(
     throw new Error(`Sarvam Prism error (${res.status}): ${errText}`);
   }
 
-  const data = await res.json();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const data = (await res.json()) as Record<string, any>;
   const answers = data?.answers ?? {};
   const naturalness = Number(answers?.natural?.noul ?? 0.5);
   const rawScore = Number(answers?.quality?.score ?? 2);

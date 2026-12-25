@@ -3,7 +3,8 @@ import { synthesizeSpeech } from "@/lib/sarvam";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const body = (await req.json()) as Record<string, any>;
     const text = String(body.text || "").trim();
     const languageCode = String(body.languageCode || "hi-IN");
     const speaker = String(body.speaker || "ritu_hi_conversation");

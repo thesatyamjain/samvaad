@@ -23,7 +23,7 @@ interface AudioTurn extends DialogueTurn {
   modelUsed?: string;
 }
 
-export default function KathaStudio() {
+export default function SamvaadStudio() {
   const [activeTab, setActiveTab] = useState<"studio" | "voicelab">("studio");
 
   // Studio state

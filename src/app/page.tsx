@@ -1,5 +1,5 @@
-import KathaStudio from "@/components/KathaStudio";
+import SamvaadStudio from "@/components/SamvaadStudio";
 
 export default function Home() {
-  return <KathaStudio />;
+  return <SamvaadStudio />;
 }

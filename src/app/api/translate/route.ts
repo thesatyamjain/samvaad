@@ -3,7 +3,7 @@ import { translateText } from "@/lib/sarvam";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body = (await req.json()) as Record<string, unknown>;
     const texts: string[] = Array.isArray(body.texts)
       ? body.texts.map((t: unknown) => String(t ?? ""))
       : [String(body.text ?? "")];

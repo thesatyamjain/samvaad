@@ -3,7 +3,9 @@ import { evaluateScriptWithPrism } from "@/lib/sarvam";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body = (await req.json()) as {
+      dialogue?: Array<{ speakerName?: string; text?: string }>;
+    };
     const dialogue = Array.isArray(body.dialogue) ? body.dialogue : [];
     const scriptText = dialogue
       .map(

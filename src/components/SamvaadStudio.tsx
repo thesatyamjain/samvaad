@@ -331,14 +331,17 @@ export default function SamvaadStudio() {
           targetLanguageCode: targetCode,
         }),
       });
-      const data = await res.json();
+      const data = (await res.json()) as {
+        translated?: string[];
+        error?: string;
+      };
       if (!res.ok) throw new Error(data.error || "Translation failed");
 
       setLanguageCode(targetCode);
       setDialogue((prev) =>
         prev.map((turn, i) => ({
           ...turn,
-          text: data.translated[i] || turn.text,
+          text: data.translated?.[i] || turn.text,
           audioBase64: undefined,
         }))
       );
@@ -362,7 +365,11 @@ export default function SamvaadStudio() {
         pace,
       }),
     });
-    const data = await res.json();
+    const data = (await res.json()) as {
+      audioBase64?: string;
+      modelUsed?: string;
+      error?: string;
+    };
     if (!res.ok) throw new Error(data.error || "TTS failed");
     if (data.modelUsed) {
       setTtsModelBadge(

@@ -2,6 +2,9 @@
 
 Built for the **Sarvam AI Year-End Hackathon (Dec 25 – Dec 30, 2026)** — **Beta Testers Track**.
 
+* **Live App:** [samvaad.satyamjain.workers.dev](https://samvaad.satyamjain.workers.dev)
+* **GitHub Repo:** [github.com/thesatyamjain/samvaad](https://github.com/thesatyamjain/samvaad)
+
 **Samvaad** (*dialogue / conversation*) turns any topic, article, or story prompt into an expressive, two-host Indian-language audio conversation, translates episodes across 10 Indian languages in one click, and includes a **Bulbul Voice Stress-Test Lab** for evaluating speakers, pace, and code-mixed speech.
 
 ## Sarvam AI Products Used

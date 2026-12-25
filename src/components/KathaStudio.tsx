@@ -294,8 +294,8 @@ export default function KathaStudio() {
     <div className="min-h-full flex flex-col">
       {/* Mobile-first Console Header */}
       <header className="sm:sticky sm:top-0 z-[var(--z-sticky-nav)] border-b border-[var(--color-rule)] bg-[var(--color-paper)]">
-        <div className="container py-3 sm:py-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 sm:gap-4">
-          <div className="flex items-center justify-between gap-3">
+        <div className="container pt-3 sm:py-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+          <div className="flex items-center justify-between gap-3 sm:py-3.5">
             <div className="flex items-center gap-3">
               <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] flex items-center justify-center shadow-[var(--edge-light),var(--shadow-part)] shrink-0">
                 <Radio className="h-4 w-4 text-[var(--color-accent)]" strokeWidth={1.75} />
@@ -315,38 +315,59 @@ export default function KathaStudio() {
             </span>
           </div>
 
-          {/* Mode Switcher */}
-          <nav
+          {/* Workspace Tabs */}
+          <div
+            role="tablist"
             aria-label="Studio workspace"
-            className="ribbon-well p-1 grid grid-cols-2 sm:inline-flex items-center gap-1 w-full sm:w-auto"
+            className="grid grid-cols-2 sm:flex items-center gap-1 sm:gap-6 -mb-px w-full sm:w-auto"
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                e.preventDefault();
+                switchTab(activeTab === "studio" ? "voicelab" : "studio");
+              }
+            }}
           >
             <button
               type="button"
-              aria-pressed={activeTab === "studio"}
+              role="tab"
+              aria-selected={activeTab === "studio"}
+              tabIndex={activeTab === "studio" ? 0 : -1}
               onClick={() => switchTab("studio")}
-              className={`min-h-[40px] px-3 sm:px-4 py-2 rounded-[6px] text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,color,box-shadow] duration-[var(--dur-micro)] ${
+              className={`min-h-[44px] sm:min-h-[56px] px-3 sm:px-1 text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap border-b-2 cursor-pointer transition-[color,border-color] duration-[var(--dur-micro)] ${
                 activeTab === "studio"
-                  ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)] shadow-[var(--shadow-part)]"
-                  : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                  ? "border-[var(--color-accent)] text-[var(--color-ink)]"
+                  : "border-transparent text-[var(--color-muted)] hover:text-[var(--color-ink-2)]"
               }`}
             >
-              <Mic2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <Mic2
+                className={`h-4 w-4 shrink-0 ${
+                  activeTab === "studio" ? "text-[var(--color-accent)]" : ""
+                }`}
+                strokeWidth={1.75}
+              />
               <span>Podcast Studio</span>
             </button>
             <button
               type="button"
-              aria-pressed={activeTab === "voicelab"}
+              role="tab"
+              aria-selected={activeTab === "voicelab"}
+              tabIndex={activeTab === "voicelab" ? 0 : -1}
               onClick={() => switchTab("voicelab")}
-              className={`min-h-[40px] px-3 sm:px-4 py-2 rounded-[6px] text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,color,box-shadow] duration-[var(--dur-micro)] ${
+              className={`min-h-[44px] sm:min-h-[56px] px-3 sm:px-1 text-sm font-medium inline-flex items-center justify-center gap-2 whitespace-nowrap border-b-2 cursor-pointer transition-[color,border-color] duration-[var(--dur-micro)] ${
                 activeTab === "voicelab"
-                  ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)] shadow-[var(--shadow-part)]"
-                  : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                  ? "border-[var(--color-accent)] text-[var(--color-ink)]"
+                  : "border-transparent text-[var(--color-muted)] hover:text-[var(--color-ink-2)]"
               }`}
             >
-              <Sliders className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <Sliders
+                className={`h-4 w-4 shrink-0 ${
+                  activeTab === "voicelab" ? "text-[var(--color-accent)]" : ""
+                }`}
+                strokeWidth={1.75}
+              />
               <span>Voice Lab</span>
             </button>
-          </nav>
+          </div>
 
           {/* Active Engine Readout */}
           <div className="hidden lg:flex items-center divide-x divide-[var(--color-rule)] border border-[var(--color-rule)] rounded-[var(--radius-part)] bg-[var(--color-paper-2)] text-xs font-mono-tech">

@@ -104,7 +104,8 @@ export default function LandingPage() {
             </h1>
 
             <p className="text-base sm:text-lg text-[var(--color-muted)] leading-relaxed max-w-2xl">
-              Type a topic, speak an idea, or upload a PDF.{" "}
+              Type a topic, paste a news article link, speak an idea, or upload a
+              PDF.{" "}
               <strong className="text-[var(--color-ink)] font-medium">Samvaad</strong>{" "}
               creates a natural two-person conversation you can listen to or
               download — in 11 Indian languages.

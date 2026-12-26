@@ -211,6 +211,8 @@ export default function SamvaadStudio() {
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isExportingWav, setIsExportingWav] = useState(false);
   const [isParsingDoc, setIsParsingDoc] = useState(false);
+  const [articleUrl, setArticleUrl] = useState("");
+  const [isFetchingUrl, setIsFetchingUrl] = useState(false);
   const [labSpeakerB, setLabSpeakerB] = useState("mohit_hi_conversational");
   const [labAudioB, setLabAudioB] = useState<string | null>(null);
   const [isLabBLoading, setIsLabBLoading] = useState(false);
@@ -615,6 +617,31 @@ export default function SamvaadStudio() {
     }
   };
 
+  const handleFetchArticleUrl = async () => {
+    const trimmed = articleUrl.trim();
+    if (!trimmed) return;
+    setError(null);
+    setIsFetchingUrl(true);
+    try {
+      const res = await fetch("/api/fetch-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmed }),
+      });
+      const data = await safeJson(res);
+      if (!res.ok) throw new Error(data.error || "Could not fetch article.");
+      if (data.text) {
+        setTopic(String(data.text));
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not read article link."
+      );
+    } finally {
+      setIsFetchingUrl(false);
+    }
+  };
+
   const handleLabTestB = async () => {
     stopPlayback();
     setError(null);
@@ -875,6 +902,40 @@ export default function SamvaadStudio() {
                     placeholder="Paste any topic, news, or story..."
                     className="w-full bg-transparent px-3 py-2 text-base sm:text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none resize-y"
                   />
+                </div>
+
+                {/* Optional Web / News Article URL Import */}
+                <div className="mt-2.5 flex items-center gap-2">
+                  <div className="ribbon-well flex-1 px-3 py-1.5">
+                    <input
+                      type="url"
+                      value={articleUrl}
+                      onChange={(e) => setArticleUrl(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void handleFetchArticleUrl();
+                        }
+                      }}
+                      placeholder="Or paste a news / web article link (https://...)"
+                      className="w-full bg-transparent text-xs text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleFetchArticleUrl}
+                    disabled={isFetchingUrl || !articleUrl.trim()}
+                    className="min-h-[34px] px-3 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] text-xs font-medium text-[var(--color-ink-2)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] disabled:opacity-40 cursor-pointer shrink-0 inline-flex items-center gap-1.5"
+                  >
+                    {isFetchingUrl ? (
+                      <>
+                        <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.75} />
+                        Reading…
+                      </>
+                    ) : (
+                      "Fetch"
+                    )}
+                  </button>
                 </div>
               </div>
 

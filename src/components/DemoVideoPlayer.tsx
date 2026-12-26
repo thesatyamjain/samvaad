@@ -21,6 +21,8 @@ declare global {
       Player: new (
         element: HTMLElement | string,
         options: {
+          width?: string | number;
+          height?: string | number;
           videoId: string;
           playerVars?: Record<string, string | number>;
           events?: {
@@ -52,12 +54,15 @@ export default function DemoVideoPlayer({ videoId }: { videoId: string }) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
+  // Initialize YT.Player only once per videoId
   useEffect(() => {
     let mounted = true;
 
     const initPlayer = () => {
       if (!mounted || !mountRef.current || !window.YT?.Player) return;
       playerRef.current = new window.YT.Player(mountRef.current, {
+        width: "100%",
+        height: "100%",
         videoId,
         playerVars: {
           controls: 0,
@@ -66,7 +71,6 @@ export default function DemoVideoPlayer({ videoId }: { videoId: string }) {
           modestbranding: 1,
           iv_load_policy: 3,
           playsinline: 1,
-          fs: 0,
         },
         events: {
           onReady: (e) => {
@@ -96,26 +100,34 @@ export default function DemoVideoPlayer({ videoId }: { videoId: string }) {
         prev?.();
         initPlayer();
       };
-      if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+      if (
+        !document.querySelector(
+          'script[src="https://www.youtube.com/iframe_api"]'
+        )
+      ) {
         const tag = document.createElement("script");
         tag.src = "https://www.youtube.com/iframe_api";
         document.body.appendChild(tag);
       }
     }
 
-    const timer = window.setInterval(() => {
-      if (playerRef.current && playing) {
-        setCurrentTime(playerRef.current.getCurrentTime() || 0);
-      }
-    }, 250);
-
     return () => {
       mounted = false;
-      window.clearInterval(timer);
       playerRef.current?.destroy();
       playerRef.current = null;
     };
-  }, [videoId, playing]);
+  }, [videoId]);
+
+  // Poll playback time only while playing
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => {
+      if (playerRef.current) {
+        setCurrentTime(playerRef.current.getCurrentTime() || 0);
+      }
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [playing]);
 
   const togglePlay = () => {
     if (!playerRef.current || !ready) return;
@@ -160,10 +172,9 @@ export default function DemoVideoPlayer({ videoId }: { videoId: string }) {
         onContextMenu={(e) => e.preventDefault()}
         className="relative w-full aspect-video rounded-[var(--radius-part)] overflow-hidden border border-[var(--color-rule)] bg-black cursor-pointer select-none"
       >
-        <div
-          ref={mountRef}
-          className="absolute inset-0 w-full h-full pointer-events-none"
-        />
+        <div className="absolute inset-0 w-full h-full pointer-events-none">
+          <div ref={mountRef} className="w-full h-full" />
+        </div>
 
         {/* Center Play Overlay when paused */}
         {!playing && (

@@ -17,6 +17,7 @@ import {
   ChevronDown,
   Mic,
   Download,
+  FileUp,
 } from "lucide-react";
 import {
   LANGUAGES,
@@ -209,10 +210,15 @@ export default function SamvaadStudio() {
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isExportingWav, setIsExportingWav] = useState(false);
+  const [isParsingDoc, setIsParsingDoc] = useState(false);
+  const [labSpeakerB, setLabSpeakerB] = useState("mohit_hi_conversational");
+  const [labAudioB, setLabAudioB] = useState<string | null>(null);
+  const [isLabBLoading, setIsLabBLoading] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopFlagRef = useRef(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const docInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -576,6 +582,64 @@ export default function SamvaadStudio() {
     }
   };
 
+  const handleUploadDocument = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setIsParsingDoc(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("languageCode", languageCode);
+
+      const res = await fetch("/api/parse-document", {
+        method: "POST",
+        body: form,
+      });
+      const data = await safeJson(res);
+      if (!res.ok) throw new Error(data.error || "Document parsing failed");
+      if (data.text) {
+        setTopic(String(data.text));
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not parse document"
+      );
+    } finally {
+      setIsParsingDoc(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleLabTestB = async () => {
+    stopPlayback();
+    setError(null);
+    setIsLabBLoading(true);
+    try {
+      const res = await fetch("/api/synthesize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: labText,
+          languageCode: labLang,
+          speaker: labSpeakerB,
+          pace: labPace,
+          pitch: labPitch,
+        }),
+      });
+      const data = await safeJson(res);
+      if (!res.ok) throw new Error(data.error || "TTS B synthesis failed");
+      setLabAudioB(data.audioBase64);
+      await playBase64(data.audioBase64);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Voice Lab B error");
+    } finally {
+      setIsLabBLoading(false);
+    }
+  };
+
   const handleCopyNotes = async () => {
     if (!betaNotes.trim()) return;
     try {
@@ -744,33 +808,60 @@ export default function SamvaadStudio() {
                   >
                     Topic, article, or story prompt
                   </label>
-                  <button
-                    type="button"
-                    onClick={handleToggleRecord}
-                    disabled={isTranscribing}
-                    className={`min-h-[32px] px-2.5 py-1 rounded-[var(--radius-part)] text-xs font-medium border inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,border-color,color] duration-[var(--dur-micro)] ${
-                      isRecording
-                        ? "bg-[var(--color-error-soft)] border-[var(--color-error)] text-[var(--color-error)]"
-                        : "bg-[var(--color-paper)] border-[var(--color-rule)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--metal-hi)]"
-                    }`}
-                  >
-                    {isTranscribing ? (
-                      <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
-                        Transcribing…
-                      </>
-                    ) : isRecording ? (
-                      <>
-                        <Square className="h-3 w-3" strokeWidth={1.75} />
-                        Stop mic
-                      </>
-                    ) : (
-                      <>
-                        <Mic className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Speak topic (Saaras)
-                      </>
-                    )}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      ref={docInputRef}
+                      type="file"
+                      accept=".pdf,.txt,.md,.png,.jpg,.jpeg"
+                      onChange={handleUploadDocument}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => docInputRef.current?.click()}
+                      disabled={isParsingDoc}
+                      className="min-h-[32px] px-2.5 py-1 rounded-[var(--radius-part)] text-xs font-medium border border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--metal-hi)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      {isParsingDoc ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
+                          Parsing…
+                        </>
+                      ) : (
+                        <>
+                          <FileUp className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          Upload PDF/Doc
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleToggleRecord}
+                      disabled={isTranscribing}
+                      className={`min-h-[32px] px-2.5 py-1 rounded-[var(--radius-part)] text-xs font-medium border inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,border-color,color] duration-[var(--dur-micro)] ${
+                        isRecording
+                          ? "bg-[var(--color-error-soft)] border-[var(--color-error)] text-[var(--color-error)]"
+                          : "bg-[var(--color-paper)] border-[var(--color-rule)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--metal-hi)]"
+                      }`}
+                    >
+                      {isTranscribing ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
+                          Transcribing…
+                        </>
+                      ) : isRecording ? (
+                        <>
+                          <Square className="h-3 w-3" strokeWidth={1.75} />
+                          Stop mic
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          Speak topic (Saaras)
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
                 <div className="ribbon-well p-1">
                   <textarea
@@ -1349,7 +1440,7 @@ export default function SamvaadStudio() {
                 </div>
               </div>
 
-              <div className="pt-1 flex flex-wrap items-center gap-4">
+              <div className="pt-1 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={handleLabTest}
@@ -1359,24 +1450,75 @@ export default function SamvaadStudio() {
                   {isLabLoading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
-                      Synthesizing…
+                      Synthesizing A…
                     </>
                   ) : (
                     <>
                       <Volume2 className="h-4 w-4" strokeWidth={1.75} />
-                      Synthesize &amp; Play
+                      Synthesize Take A
+                    </>
+                  )}
+                </button>
+
+                <select
+                  aria-label="Compare Voice B"
+                  value={labSpeakerB}
+                  onChange={(e) => setLabSpeakerB(e.target.value)}
+                  className="min-h-[48px] ribbon-well px-3 py-2 text-xs text-[var(--color-ink)] cursor-pointer"
+                >
+                  {SPEAKERS.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      vs {s.name} ({s.role})
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={handleLabTestB}
+                  disabled={isLabBLoading || !labText.trim()}
+                  className="w-full sm:w-auto ribbon-btn min-h-[48px] inline-flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-50 cursor-pointer"
+                >
+                  {isLabBLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                      Synthesizing B…
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-4 w-4" strokeWidth={1.75} />
+                      Compare Take B
                     </>
                   )}
                 </button>
               </div>
 
-              {labAudio && (
-                <div className="pt-4 border-t border-[var(--color-rule)] space-y-2.5">
-                  <audio
-                    controls
-                    src={`data:audio/wav;base64,${labAudio}`}
-                    className="w-full"
-                  />
+              {(labAudio || labAudioB) && (
+                <div className="pt-4 border-t border-[var(--color-rule)] space-y-3">
+                  {labAudio && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-mono-tech text-[var(--color-muted)]">
+                        Take A ({labSpeaker})
+                      </span>
+                      <audio
+                        controls
+                        src={`data:audio/wav;base64,${labAudio}`}
+                        className="w-full"
+                      />
+                    </div>
+                  )}
+                  {labAudioB && (
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-mono-tech text-[var(--color-muted)]">
+                        Take B ({labSpeakerB})
+                      </span>
+                      <audio
+                        controls
+                        src={`data:audio/wav;base64,${labAudioB}`}
+                        className="w-full"
+                      />
+                    </div>
+                  )}
                   {labMeta?.requestId && (
                     <p className="text-[11px] font-mono-tech text-[var(--color-muted)]">
                       request_id: {labMeta.requestId}

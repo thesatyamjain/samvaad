@@ -375,3 +375,96 @@ export async function evaluateScriptWithPrism(
     vibeConfidence,
   };
 }
+
+/**
+ * Product 7: Document AI (/doc-ai/v1/job/parse, model: sarvam-vision-v1)
+ * Parses PDFs or images into clean text for podcast/dialogue generation.
+ */
+export async function parseDocumentWithVision(params: {
+  file: Blob;
+  filename: string;
+  languageCode?: string;
+}): Promise<{ text: string; jobId: string }> {
+  const apiKey = getApiKey();
+  const form = new FormData();
+  form.append("file", params.file, params.filename);
+  form.append("language", params.languageCode || "en-IN");
+  form.append("model", "sarvam-vision-v1");
+
+  const startRes = await fetch(`${SARVAM_BASE_URL}/doc-ai/v1/job/parse`, {
+    method: "POST",
+    headers: {
+      "api-subscription-key": apiKey,
+    },
+    body: form,
+    signal: AbortSignal.timeout(30_000),
+  });
+
+  if (!startRes.ok) {
+    const errText = await startRes.text();
+    throw new Error(`Document AI start error (${startRes.status}): ${errText}`);
+  }
+
+  const startData = (await startRes.json()) as { job_id?: string };
+  const jobId = startData.job_id;
+  if (!jobId) {
+    throw new Error("Document AI did not return a job_id.");
+  }
+
+  // Poll job status up to ~24s
+  for (let i = 0; i < 16; i++) {
+    await new Promise((r) => setTimeout(r, 1500));
+    const statusRes = await fetch(
+      `${SARVAM_BASE_URL}/doc-ai/v1/job/${jobId}/status`,
+      {
+        headers: { "api-subscription-key": apiKey },
+      }
+    );
+    if (!statusRes.ok) continue;
+    const statusData = (await statusRes.json()) as { status?: string };
+    if (
+      statusData.status === "completed" ||
+      statusData.status === "partially_completed"
+    ) {
+      break;
+    }
+    if (statusData.status === "failed" || statusData.status === "rejected") {
+      throw new Error(`Document AI job ${statusData.status}.`);
+    }
+  }
+
+  const resultsRes = await fetch(
+    `${SARVAM_BASE_URL}/doc-ai/v1/job/${jobId}/results`,
+    {
+      headers: { "api-subscription-key": apiKey },
+    }
+  );
+  if (!resultsRes.ok) {
+    const errText = await resultsRes.text();
+    throw new Error(`Document AI results error (${resultsRes.status}): ${errText}`);
+  }
+
+  const resultsData = (await resultsRes.json()) as {
+    documents?: Array<{
+      pages?: Array<{ blocks?: Array<{ text?: string }> }>;
+      text?: string;
+    }>;
+  };
+
+  const blocks: string[] = [];
+  for (const doc of resultsData.documents ?? []) {
+    if (doc.text) blocks.push(doc.text);
+    for (const page of doc.pages ?? []) {
+      for (const block of page.blocks ?? []) {
+        if (block.text) blocks.push(block.text);
+      }
+    }
+  }
+
+  const text = blocks.join("\n").trim();
+  if (!text) {
+    throw new Error("No readable text extracted from the document.");
+  }
+
+  return { text: text.slice(0, 4000), jobId };
+}

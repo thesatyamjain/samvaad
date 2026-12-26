@@ -12,8 +12,9 @@ Built for the **Sarvam AI Year-End Hackathon (Dec 25 – Dec 30, 2026)** — **B
 2. **Token Factory** (`/v2/chat/completions`) — Lets creators switch and compare scriptwriters (`Gemma 4 31B`, `Qwen 3.8 27B`, `GLM 5.3 Flash`, `DeepSeek V4.1 Flash`).
 3. **Sarvam Prism** (`/v2/systemone`, `sarvam-prism`) — Calibrated Decisions API that scores generated scripts for naturalness probability, engagement quality, and episode vibe.
 4. **Sarvam Translate** (`/translate`, `sarvam-translate:v1`) — Translates generated episodes across 11 Indian languages in real time.
-5. **Bulbul TTS** (`/text-to-speech`, `bulbul:v3` / configurable via `SARVAM_TTS_MODEL` for Sarvam's latest TTS model) — Synthesizes multi-speaker expressive audio for each host turn and powers the Voice Lab.
+5. **Bulbul TTS** (`/text-to-speech`, `bulbul:v3` / configurable via `SARVAM_TTS_MODEL` for Sarvam's latest TTS model) — Synthesizes multi-speaker expressive audio for each host turn and powers the A/B Voice Lab.
 6. **Saaras STT** (`/speech-to-text`, `saaras:v3`) — Lets creators speak their podcast topic or story prompt directly in Indian languages.
+7. **Document AI** (`/doc-ai/v1/job/parse`, `sarvam-vision-v1`) — Extracts text from uploaded PDFs, scans, and notes to turn documents into two-host dialogues.
 
 ## Local Setup
 

@@ -214,6 +214,7 @@ export default function SamvaadStudio() {
   const [labSpeakerB, setLabSpeakerB] = useState("mohit_hi_conversational");
   const [labAudioB, setLabAudioB] = useState<string | null>(null);
   const [isLabBLoading, setIsLabBLoading] = useState(false);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopFlagRef = useRef(false);
@@ -1275,18 +1276,85 @@ export default function SamvaadStudio() {
                               </span>
                             </div>
 
-                            <button
-                              type="button"
-                              onClick={() => handlePlaySingle(idx)}
-                              className="min-h-[36px] text-xs font-medium text-[var(--color-muted)] hover:text-[var(--color-accent)] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] cursor-pointer transition-[color,border-color] duration-[var(--dur-micro)] shrink-0"
-                            >
-                              <Play className="h-3 w-3" strokeWidth={1.75} />
-                              {turn.audioBase64 ? "Replay" : "Speak"}
-                            </button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditingIndex(editingIndex === idx ? null : idx)
+                                }
+                                className={`min-h-[36px] text-xs font-medium inline-flex items-center px-2.5 py-1.5 rounded-[var(--radius-part)] border cursor-pointer transition-[color,border-color,background-color] duration-[var(--dur-micro)] ${
+                                  editingIndex === idx
+                                    ? "bg-[var(--color-accent-soft)] border-[var(--color-accent)] text-[var(--color-accent)]"
+                                    : "bg-[var(--color-paper)] border-[var(--color-rule)] text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                                }`}
+                              >
+                                {editingIndex === idx ? "Done" : "Edit"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handlePlaySingle(idx)}
+                                className="min-h-[36px] text-xs font-medium text-[var(--color-muted)] hover:text-[var(--color-accent)] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] cursor-pointer transition-[color,border-color] duration-[var(--dur-micro)] shrink-0"
+                              >
+                                <Play className="h-3 w-3" strokeWidth={1.75} />
+                                {turn.audioBase64 ? "Replay" : "Speak"}
+                              </button>
+                            </div>
                           </div>
-                          <p className="text-[var(--text-md)] text-[var(--color-ink-2)] leading-relaxed">
-                            {turn.text}
-                          </p>
+                          {editingIndex === idx ? (
+                            <div className="space-y-2.5">
+                              <textarea
+                                rows={3}
+                                maxLength={500}
+                                value={turn.text}
+                                onChange={(e) => {
+                                  const nextText = e.target.value;
+                                  setDialogue((prev) =>
+                                    prev.map((t, i) =>
+                                      i === idx
+                                        ? {
+                                            ...t,
+                                            text: nextText,
+                                            audioBase64: undefined,
+                                          }
+                                        : t
+                                    )
+                                  );
+                                }}
+                                className="w-full ribbon-well px-3 py-2 text-sm text-[var(--color-ink)] focus:outline-none resize-y"
+                              />
+                              <div className="flex flex-wrap gap-1.5">
+                                {EXPRESSIVE_TAGS.slice(0, 8).map((item) => (
+                                  <button
+                                    key={item.tag}
+                                    type="button"
+                                    onClick={() => {
+                                      setDialogue((prev) =>
+                                        prev.map((t, i) => {
+                                          if (i !== idx) return t;
+                                          const updatedText =
+                                            item.kind === "emotion"
+                                              ? `${item.tag}${t.text.replace(/^<[a-z]+>/, "")}`
+                                              : `${t.text} ${item.tag}`;
+                                          return {
+                                            ...t,
+                                            text: updatedText,
+                                            audioBase64: undefined,
+                                          };
+                                        })
+                                      );
+                                    }}
+                                    className="text-[11px] font-mono-tech px-2 py-0.5 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] hover:border-[var(--color-accent)] text-[var(--color-ink-2)] cursor-pointer"
+                                  >
+                                    {item.tag}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="text-[var(--text-md)] text-[var(--color-ink-2)] leading-relaxed">
+                              {turn.text}
+                            </p>
+                          )}
                         </article>
                       );
                     })}

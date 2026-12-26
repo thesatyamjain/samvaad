@@ -574,7 +574,8 @@ export default function SamvaadStudio() {
         requestId: data.requestId,
         warnings: data.warnings,
       });
-      await playBase64(data.audioBase64);
+      setIsLabLoading(false);
+      void playBase64(data.audioBase64).catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : "Voice Lab error");
     } finally {
@@ -632,7 +633,8 @@ export default function SamvaadStudio() {
       const data = await safeJson(res);
       if (!res.ok) throw new Error(data.error || "TTS B synthesis failed");
       setLabAudioB(data.audioBase64);
-      await playBase64(data.audioBase64);
+      setIsLabBLoading(false);
+      void playBase64(data.audioBase64).catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : "Voice Lab B error");
     } finally {

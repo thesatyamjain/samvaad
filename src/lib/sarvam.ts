@@ -111,10 +111,36 @@ Return ONLY valid JSON as an array of objects with keys: "speaker" ("A" or "B"),
   const data = (await res.json()) as {
     choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
   };
-  const rawContent: string = data?.choices?.[0]?.message?.content ?? "";
+  let rawContent: string = data?.choices?.[0]?.message?.content ?? "";
+  let match = rawContent.match(/\[[\s\S]*\]/);
 
-  // Extract JSON array cleanly even if wrapped in markdown fences
-  const match = rawContent.match(/\[[\s\S]*\]/);
+  // Auto-fallback once if reasoning tokens exhausted max_tokens
+  if (!match) {
+    const fallbackRes = await fetch(`${SARVAM_BASE_URL}/v2/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "gemma4",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: `Topic:\n${topic}` },
+        ],
+        temperature: 0.7,
+        max_tokens: 4096,
+      }),
+    });
+    if (fallbackRes.ok) {
+      const fbData = (await fallbackRes.json()) as {
+        choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
+      };
+      rawContent = fbData?.choices?.[0]?.message?.content ?? "";
+      match = rawContent.match(/\[[\s\S]*\]/);
+    }
+  }
+
   if (!match) {
     const finish = data?.choices?.[0]?.finish_reason ?? "unknown";
     throw new Error(

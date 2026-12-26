@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  Radio,
   ArrowRight,
   Play,
   Mic2,
@@ -9,6 +8,7 @@ import {
   FileText,
   Headphones,
 } from "lucide-react";
+import SamvaadLogo from "@/components/SamvaadLogo";
 import { LANGUAGES } from "@/lib/presets";
 
 const HOW_IT_WORKS = [
@@ -63,9 +63,7 @@ export default function LandingPage() {
       <header className="border-b border-[var(--color-rule)] bg-[var(--color-paper)]">
         <div className="container py-3.5 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 no-underline group">
-            <div className="h-8 w-8 rounded-[var(--radius-part)] bg-[var(--color-accent)] flex items-center justify-center">
-              <Radio className="h-4 w-4 text-white" strokeWidth={1.75} />
-            </div>
+            <SamvaadLogo className="h-8 w-8 shrink-0" />
             <span className="font-display text-[var(--text-lg)] font-medium text-[var(--color-ink)] group-hover:text-[var(--color-accent)] transition-colors">
               Samvaad
             </span>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Radio } from "lucide-react";
+import SamvaadLogo from "@/components/SamvaadLogo";
 import DemoVideoPlayer from "@/components/DemoVideoPlayer";
 
 export const metadata: Metadata = {
@@ -20,9 +20,7 @@ export default function Checkpoint2Page() {
             href="/"
             className="flex items-center gap-2.5 no-underline group"
           >
-            <div className="h-8 w-8 rounded-[var(--radius-part)] bg-[var(--color-accent)] flex items-center justify-center">
-              <Radio className="h-4 w-4 text-white" strokeWidth={1.75} />
-            </div>
+            <SamvaadLogo className="h-8 w-8 shrink-0" />
             <span className="font-display text-[var(--text-lg)] font-medium text-[var(--color-ink)] group-hover:text-[var(--color-accent)] transition-colors">
               Samvaad
             </span>

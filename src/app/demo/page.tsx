@@ -29,13 +29,13 @@ export default function DemoPage() {
           </Link>
           <div className="flex items-center gap-2.5">
             <Link
-              href="/?tab=voicelab"
+              href="/studio?tab=voicelab"
               className="ribbon-btn inline-flex items-center text-xs"
             >
               Voice Lab
             </Link>
             <Link
-              href="/"
+              href="/studio"
               className="ribbon-btn ribbon-btn--primary inline-flex items-center text-xs"
             >
               Open Studio

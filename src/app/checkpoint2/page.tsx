@@ -35,7 +35,7 @@ export default function Checkpoint2Page() {
               Full Demo
             </Link>
             <Link
-              href="/"
+              href="/studio"
               className="ribbon-btn ribbon-btn--primary inline-flex items-center text-xs"
             >
               Open Studio

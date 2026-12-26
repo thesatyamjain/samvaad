@@ -45,7 +45,7 @@ flowchart LR
 | 4 | **Token Factory** | `/v2/chat/completions` | Lets creators switch and compare open-weight writers (`Gemma 4 31B`, `Qwen 3.8 27B`, `GLM 5.3 Flash`, `DeepSeek V4.1 Flash`). |
 | 5 | **Sarvam Prism** | `/v2/systemone` (`sarvam-prism`) | Calibrated Decisions API scoring Naturalness %, Engagement Quality, and Episode Vibe. |
 | 6 | **Sarvam Translate** | `/translate` (`sarvam-translate:v1`) | 1-click localization of generated episodes across **11 Indian languages**. |
-| 7 | **Bulbul TTS** | `/text-to-speech` (`SARVAM_TTS_MODEL` / `bulbul:v3`) | Multi-speaker expressive audio synthesis, inline emotion/sound tags, Voice Lab A/B Compare, and `.wav` export. |
+| 7 | **Bulbul TTS** | `/text-to-speech` (`SARVAM_TTS_MODEL` — Sarvam's latest TTS model) | Multi-speaker expressive audio synthesis, inline emotion/sound tags, Voice Lab A/B Compare, and `.wav` export. |
 
 ---
 
@@ -75,7 +75,7 @@ flowchart LR
    | Variable | Required | Description |
    | :--- | :---: | :--- |
    | `SARVAM_API_KEY` | Yes | Your API key from [Indus Key Management](https://indus.sarvam.ai/key-management). |
-   | `SARVAM_TTS_MODEL` | Optional | Set as a server-side secret to enable Sarvam's latest TTS model (falls back cleanly to `bulbul:v3`). |
+   | `SARVAM_TTS_MODEL` | Yes | Server-side secret configuring Sarvam's latest TTS model. |
 
 3. **Run locally:**
    ```bash

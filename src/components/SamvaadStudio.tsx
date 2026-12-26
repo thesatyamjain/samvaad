@@ -217,6 +217,7 @@ export default function SamvaadStudio() {
   const [labAudioB, setLabAudioB] = useState<string | null>(null);
   const [isLabBLoading, setIsLabBLoading] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopFlagRef = useRef(false);
@@ -793,11 +794,19 @@ export default function SamvaadStudio() {
         )}
 
         {activeTab === "studio" ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
+          <div
+            className={
+              dialogue.length > 0
+                ? "grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start"
+                : "max-w-2xl mx-auto"
+            }
+          >
             {/* Left Desk: Episode Controls */}
             <section
               aria-label="Episode configuration"
-              className="lg:col-span-5 ribbon-panel p-4 sm:p-6 space-y-5 sm:space-y-6"
+              className={`${
+                dialogue.length > 0 ? "lg:col-span-5 " : ""
+              }ribbon-panel p-4 sm:p-6 space-y-5 sm:space-y-6`}
             >
               <div>
                 <div className="flex items-baseline justify-between mb-2.5">
@@ -939,143 +948,162 @@ export default function SamvaadStudio() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label
-                    id="studio-language-label"
-                    htmlFor="studio-language"
-                    className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
-                  >
-                    Language
-                  </label>
-                  <RibbonSelect
-                    id="studio-language"
-                    labelId="studio-language-label"
-                    value={languageCode}
-                    onChange={setLanguageCode}
-                    options={LANGUAGES.map((l) => ({
-                      value: l.code,
-                      label: l.label,
-                      hint: l.nativeLabel,
-                    }))}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    id="studio-tone-label"
-                    htmlFor="studio-tone"
-                    className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
-                  >
-                    Tone
-                  </label>
-                  <RibbonSelect
-                    id="studio-tone"
-                    labelId="studio-tone-label"
-                    value={tone}
-                    onChange={(v) => setTone(v as StoryPreset["tone"])}
-                    options={[
-                      { value: "engaging", label: "Engaging" },
-                      { value: "debate", label: "Friendly Debate" },
-                      { value: "storytelling", label: "Storytelling" },
-                      { value: "educational", label: "Educational" },
-                    ]}
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label
-                    id="studio-host-a-label"
-                    htmlFor="studio-host-a"
-                    className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
-                  >
-                    Host A voice
-                  </label>
-                  <RibbonSelect
-                    id="studio-host-a"
-                    labelId="studio-host-a-label"
-                    value={hostASpeaker}
-                    onChange={setHostASpeaker}
-                    options={SPEAKERS.map((s) => ({
-                      value: s.id,
-                      label: s.name,
-                      hint: s.role,
-                    }))}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    id="studio-host-b-label"
-                    htmlFor="studio-host-b"
-                    className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
-                  >
-                    Host B voice
-                  </label>
-                  <RibbonSelect
-                    id="studio-host-b"
-                    labelId="studio-host-b-label"
-                    value={hostBSpeaker}
-                    onChange={setHostBSpeaker}
-                    options={SPEAKERS.map((s) => ({
-                      value: s.id,
-                      label: s.name,
-                      hint: s.role,
-                    }))}
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <div className="flex items-baseline justify-between mb-2">
-                  <label
-                    htmlFor="studio-pace"
-                    className="text-xs font-medium text-[var(--color-muted)]"
-                  >
-                    Voice pace
-                  </label>
-                  <span className="text-xs font-mono-tech text-[var(--color-ink)]">
-                    {pace.toFixed(2)}x
-                  </span>
-                </div>
-                <input
-                  id="studio-pace"
-                  type="range"
-                  min={0.75}
-                  max={1.35}
-                  step={0.05}
-                  value={pace}
-                  onChange={(e) => setPace(parseFloat(e.target.value))}
-                  className="ribbon-fader"
-                />
-                <div className="flex justify-between text-[11px] font-mono-tech text-[var(--color-muted)] mt-1.5">
-                  <span>0.75x</span>
-                  <span>1.00x</span>
-                  <span>1.35x</span>
-                </div>
-              </div>
-
               <div>
                 <label
-                  id="studio-model-label"
-                  htmlFor="studio-model"
+                  id="studio-language-label"
+                  htmlFor="studio-language"
                   className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
                 >
-                  Script writer model
+                  Language
                 </label>
                 <RibbonSelect
-                  id="studio-model"
-                  labelId="studio-model-label"
-                  value={scriptModel}
-                  onChange={setScriptModel}
-                  options={SCRIPT_MODELS.map((m) => ({
-                    value: m.id,
-                    label: m.label,
-                    hint: m.provider,
+                  id="studio-language"
+                  labelId="studio-language-label"
+                  value={languageCode}
+                  onChange={setLanguageCode}
+                  options={LANGUAGES.map((l) => ({
+                    value: l.code,
+                    label: l.label,
+                    hint: l.nativeLabel,
                   }))}
                 />
+              </div>
+
+              <div className="border-t border-[var(--color-rule)] pt-3">
+                <button
+                  type="button"
+                  aria-expanded={showAdvanced}
+                  onClick={() => setShowAdvanced((v) => !v)}
+                  className="w-full flex items-center justify-between text-xs font-medium text-[var(--color-muted)] hover:text-[var(--color-ink)] py-1 cursor-pointer"
+                >
+                  <span>Customize voices &amp; style</span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform ${
+                      showAdvanced ? "rotate-180" : ""
+                    }`}
+                    strokeWidth={1.75}
+                  />
+                </button>
+
+                {showAdvanced && (
+                  <div className="mt-4 space-y-4">
+                    <div>
+                      <label
+                        id="studio-tone-label"
+                        htmlFor="studio-tone"
+                        className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
+                      >
+                        Tone
+                      </label>
+                      <RibbonSelect
+                        id="studio-tone"
+                        labelId="studio-tone-label"
+                        value={tone}
+                        onChange={(v) => setTone(v as StoryPreset["tone"])}
+                        options={[
+                          { value: "engaging", label: "Engaging" },
+                          { value: "debate", label: "Friendly Debate" },
+                          { value: "storytelling", label: "Storytelling" },
+                          { value: "educational", label: "Educational" },
+                        ]}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label
+                          id="studio-host-a-label"
+                          htmlFor="studio-host-a"
+                          className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
+                        >
+                          Host A voice
+                        </label>
+                        <RibbonSelect
+                          id="studio-host-a"
+                          labelId="studio-host-a-label"
+                          value={hostASpeaker}
+                          onChange={setHostASpeaker}
+                          options={SPEAKERS.map((s) => ({
+                            value: s.id,
+                            label: s.name,
+                            hint: s.role,
+                          }))}
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          id="studio-host-b-label"
+                          htmlFor="studio-host-b"
+                          className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
+                        >
+                          Host B voice
+                        </label>
+                        <RibbonSelect
+                          id="studio-host-b"
+                          labelId="studio-host-b-label"
+                          value={hostBSpeaker}
+                          onChange={setHostBSpeaker}
+                          options={SPEAKERS.map((s) => ({
+                            value: s.id,
+                            label: s.name,
+                            hint: s.role,
+                          }))}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="pt-1">
+                      <div className="flex items-baseline justify-between mb-2">
+                        <label
+                          htmlFor="studio-pace"
+                          className="text-xs font-medium text-[var(--color-muted)]"
+                        >
+                          Voice pace
+                        </label>
+                        <span className="text-xs font-mono-tech text-[var(--color-ink)]">
+                          {pace.toFixed(2)}x
+                        </span>
+                      </div>
+                      <input
+                        id="studio-pace"
+                        type="range"
+                        min={0.75}
+                        max={1.35}
+                        step={0.05}
+                        value={pace}
+                        onChange={(e) => setPace(parseFloat(e.target.value))}
+                        className="ribbon-fader"
+                      />
+                      <div className="flex justify-between text-[11px] font-mono-tech text-[var(--color-muted)] mt-1.5">
+                        <span>0.75x</span>
+                        <span>1.00x</span>
+                        <span>1.35x</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        id="studio-model-label"
+                        htmlFor="studio-model"
+                        className="block text-xs font-medium text-[var(--color-muted)] mb-1.5"
+                      >
+                        AI writer model
+                      </label>
+                      <RibbonSelect
+                        id="studio-model"
+                        labelId="studio-model-label"
+                        value={scriptModel}
+                        onChange={setScriptModel}
+                        options={SCRIPT_MODELS.map((m) => ({
+                          value: m.id,
+                          label: m.label,
+                          hint: m.provider,
+                        }))}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button
@@ -1087,7 +1115,7 @@ export default function SamvaadStudio() {
                 {isGeneratingScript ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
-                    Writing script…
+                    Writing podcast…
                   </>
                 ) : (
                   <>
@@ -1098,7 +1126,8 @@ export default function SamvaadStudio() {
               </button>
             </section>
 
-            {/* Right Stage: Episode Script & Audio Transport */}
+            {/* Right Stage: Episode Script & Audio Transport (shown once podcast exists) */}
+            {dialogue.length > 0 && (
             <section
               aria-label="Your Podcast"
               className="lg:col-span-7 ribbon-panel p-4 sm:p-6 flex flex-col lg:min-h-[520px]"
@@ -1423,6 +1452,7 @@ export default function SamvaadStudio() {
                 )}
               </div>
             </section>
+            )}
           </div>
         ) : (
           /* Voice Lab Tab */

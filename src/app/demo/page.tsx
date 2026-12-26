@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Radio } from "lucide-react";
+import DemoVideoPlayer from "@/components/DemoVideoPlayer";
 
 export const metadata: Metadata = {
   title: "Samvaad — 60-Second Demo",
@@ -8,17 +9,9 @@ export const metadata: Metadata = {
     "Watch the 60-second walkthrough of Samvaad: Multilingual AI Audio Studio & Voice Lab built with Sarvam AI.",
 };
 
-const DEFAULT_EMBED_URL =
-  "https://www.youtube-nocookie.com/embed/U21eWOWUH1E?rel=0&modestbranding=1";
-
-function isDirectVideoUrl(url: string): boolean {
-  return /\.(mp4|webm|mov)(\?.*)?$/i.test(url) || url.startsWith("/");
-}
+const DEMO_VIDEO_ID = "U21eWOWUH1E";
 
 export default function DemoPage() {
-  const configuredUrl = process.env.NEXT_PUBLIC_DEMO_VIDEO_URL?.trim() || "";
-  const useNativeVideo = configuredUrl ? isDirectVideoUrl(configuredUrl) : false;
-
   return (
     <div className="min-h-full flex flex-col">
       <header className="border-b border-[var(--color-rule)] bg-[var(--color-paper)]">
@@ -62,26 +55,7 @@ export default function DemoPage() {
             </p>
           </div>
 
-          <div className="relative w-full aspect-video rounded-[var(--radius-part)] overflow-hidden border border-[var(--color-rule)] bg-black">
-            {useNativeVideo ? (
-              <video
-                src={configuredUrl}
-                controls
-                playsInline
-                preload="metadata"
-                className="absolute inset-0 w-full h-full object-contain bg-black"
-              />
-            ) : (
-              <iframe
-                src={configuredUrl || DEFAULT_EMBED_URL}
-                title="Samvaad 60-Second Demo"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-                className="absolute inset-0 w-full h-full border-0"
-              />
-            )}
-          </div>
+          <DemoVideoPlayer videoId={DEMO_VIDEO_ID} />
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-muted)] pt-1">
             <span>

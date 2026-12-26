@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Radio, ExternalLink } from "lucide-react";
+import { Radio } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Samvaad — 60-Second Demo",
@@ -8,11 +8,17 @@ export const metadata: Metadata = {
     "Watch the 60-second walkthrough of Samvaad: Multilingual AI Audio Studio & Voice Lab built with Sarvam AI.",
 };
 
-const YOUTUBE_EMBED_URL =
+const DEFAULT_EMBED_URL =
   "https://www.youtube-nocookie.com/embed/U21eWOWUH1E?rel=0&modestbranding=1";
-const YOUTUBE_WATCH_URL = "https://youtu.be/U21eWOWUH1E";
+
+function isDirectVideoUrl(url: string): boolean {
+  return /\.(mp4|webm|mov)(\?.*)?$/i.test(url) || url.startsWith("/");
+}
 
 export default function DemoPage() {
+  const configuredUrl = process.env.NEXT_PUBLIC_DEMO_VIDEO_URL?.trim() || "";
+  const useNativeVideo = configuredUrl ? isDirectVideoUrl(configuredUrl) : false;
+
   return (
     <div className="min-h-full flex flex-col">
       <header className="border-b border-[var(--color-rule)] bg-[var(--color-paper)]">
@@ -47,35 +53,34 @@ export default function DemoPage() {
 
       <main className="container py-8 flex-1 flex flex-col items-center justify-center">
         <div className="w-full max-w-4xl ribbon-panel p-4 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <h1 className="font-display text-[var(--text-xl)] text-[var(--color-ink)]">
-                Samvaad — 60-Second Demo
-              </h1>
-              <p className="text-xs text-[var(--color-muted)] mt-0.5">
-                Beta Testers Track · 7 Sarvam AI Products · 11 Indian Languages
-              </p>
-            </div>
-            <a
-              href={YOUTUBE_WATCH_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs font-mono-tech text-[var(--color-accent)] hover:underline inline-flex items-center gap-1"
-            >
-              Watch on YouTube
-              <ExternalLink className="h-3 w-3" strokeWidth={1.75} />
-            </a>
+          <div>
+            <h1 className="font-display text-[var(--text-xl)] text-[var(--color-ink)]">
+              Samvaad — 60-Second Demo
+            </h1>
+            <p className="text-xs text-[var(--color-muted)] mt-0.5">
+              Beta Testers Track · 7 Sarvam AI Products · 11 Indian Languages
+            </p>
           </div>
 
           <div className="relative w-full aspect-video rounded-[var(--radius-part)] overflow-hidden border border-[var(--color-rule)] bg-black">
-            <iframe
-              src={YOUTUBE_EMBED_URL}
-              title="Samvaad 60-Second Demo"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-              className="absolute inset-0 w-full h-full border-0"
-            />
+            {useNativeVideo ? (
+              <video
+                src={configuredUrl}
+                controls
+                playsInline
+                preload="metadata"
+                className="absolute inset-0 w-full h-full object-contain bg-black"
+              />
+            ) : (
+              <iframe
+                src={configuredUrl || DEFAULT_EMBED_URL}
+                title="Samvaad 60-Second Demo"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                className="absolute inset-0 w-full h-full border-0"
+              />
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-muted)] pt-1">

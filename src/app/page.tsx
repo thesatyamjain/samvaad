@@ -6,64 +6,52 @@ import {
   Mic2,
   Sliders,
   Languages,
-  FileUp,
-  Sparkles,
-  CheckCircle2,
-  Volume2,
+  FileText,
+  Headphones,
 } from "lucide-react";
 import { LANGUAGES } from "@/lib/presets";
 
-const PIPELINE_STEPS = [
+const HOW_IT_WORKS = [
   {
-    step: "01",
-    label: "Input",
-    products: "Saaras v3 · Document AI",
-    desc: "Speak a prompt in any Indian language or upload a PDF, scan, or notes.",
-    icon: FileUp,
+    step: "1",
+    title: "Share a topic or PDF",
+    desc: "Type an idea, speak it aloud, or upload a PDF or study notes.",
+    icon: FileText,
   },
   {
-    step: "02",
-    label: "Script",
-    products: "Sarvam 105B · Token Factory",
-    desc: "Generate emotion-tagged two-host dialogues or compare open-weight writers.",
-    icon: Sparkles,
+    step: "2",
+    title: "Pick your language",
+    desc: "Choose Hindi, Tamil, Telugu, Marathi, English, or 6 more Indian languages.",
+    icon: Languages,
   },
   {
-    step: "03",
-    label: "Evaluate",
-    products: "Sarvam Prism",
-    desc: "Calibrated Decisions API scores naturalness %, quality, and episode vibe.",
-    icon: CheckCircle2,
-  },
-  {
-    step: "04",
-    label: "Localize & Voice",
-    products: "Sarvam Translate · Latest TTS",
-    desc: "Translate across 11 languages, synthesize expressive audio, and export .wav.",
-    icon: Volume2,
+    step: "3",
+    title: "Listen or download",
+    desc: "Two expressive hosts discuss your topic. Play it right away or save the audio.",
+    icon: Headphones,
   },
 ];
 
-const FEATURES = [
+const USE_CASES = [
   {
-    title: "Two-Host Audio Studio",
-    desc: "Turn topics, voice notes, or PDFs into natural conversations with Director Mode inline editing, a live Transport Deck, and 1-click full-episode .wav export.",
+    title: "Turn notes into audio",
+    desc: "Great for students and busy readers. Upload a PDF or article and listen to the key ideas on the go.",
     href: "/studio",
-    cta: "Open Studio",
+    cta: "Create a podcast",
     icon: Mic2,
   },
   {
-    title: "Voice Lab (Beta Eval)",
-    desc: "Stress-test persona voices side-by-side (Take A vs Take B) with inline emotion tags, sound cues, pace & pitch faders, and request_id feedback notes.",
+    title: "Try & compare voices",
+    desc: "Hear how different Indian voices sound with laughter, whispers, and custom speed or pitch.",
     href: "/studio?tab=voicelab",
-    cta: "Open Voice Lab",
+    cta: "Try voices",
     icon: Sliders,
   },
   {
-    title: "Built for 11 Indian Languages",
-    desc: "Instant one-click translation and native-script synthesis across Hindi, English (India), Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati, Malayalam, Punjabi, and Odia.",
+    title: "11 Indian languages",
+    desc: "Switch your podcast between Hindi, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati, Malayalam, Punjabi, Odia, and English in one click.",
     href: "/demo",
-    cta: "Watch 60s Demo",
+    cta: "Watch 1-min demo",
     icon: Languages,
   },
 ];
@@ -88,7 +76,7 @@ export default function LandingPage() {
               href="/studio?tab=voicelab"
               className="hidden sm:inline-flex text-xs font-medium text-[var(--color-muted)] hover:text-[var(--color-ink)] px-2 py-1"
             >
-              Voice Lab
+              Try Voices
             </Link>
             <Link
               href="/demo"
@@ -100,7 +88,7 @@ export default function LandingPage() {
               href="/studio"
               className="ribbon-btn ribbon-btn--primary min-h-[40px] inline-flex items-center gap-1.5 text-xs"
             >
-              Open Studio
+              Create Podcast
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
             </Link>
           </nav>
@@ -111,21 +99,15 @@ export default function LandingPage() {
         {/* Hero */}
         <section className="container py-12 sm:py-20">
           <div className="max-w-3xl space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[var(--color-rule)] bg-[var(--color-paper)] text-xs font-mono-tech text-[var(--color-accent)]">
-              <span>Beta Testers Track</span>
-              <span className="text-[var(--color-muted)]">·</span>
-              <span>7 Sarvam AI Products</span>
-            </div>
-
             <h1 className="font-display text-3xl sm:text-5xl font-medium tracking-tight text-[var(--color-ink)] leading-[1.12]">
-              Expressive Indian-language audio, not flat robotic TTS.
+              Turn anything into a podcast in your language.
             </h1>
 
             <p className="text-base sm:text-lg text-[var(--color-muted)] leading-relaxed max-w-2xl">
+              Type a topic, speak an idea, or upload a PDF.{" "}
               <strong className="text-[var(--color-ink)] font-medium">Samvaad</strong>{" "}
-              turns any spoken prompt, topic, or PDF into a natural two-host
-              dialogue across 11 Indian languages — paired with a side-by-side
-              Voice Lab powered by Sarvam&apos;s latest TTS model.
+              creates a natural two-person conversation you can listen to or
+              download — in 11 Indian languages.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -133,7 +115,7 @@ export default function LandingPage() {
                 href="/studio"
                 className="ribbon-btn ribbon-btn--primary min-h-[48px] inline-flex items-center gap-2 text-sm font-medium"
               >
-                Open Studio
+                Create a Podcast
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
               </Link>
               <Link
@@ -141,45 +123,40 @@ export default function LandingPage() {
                 className="ribbon-btn min-h-[48px] inline-flex items-center gap-2 text-sm font-medium"
               >
                 <Play className="h-4 w-4" strokeWidth={1.75} />
-                Watch 60s Demo
+                Watch 1-Min Demo
               </Link>
             </div>
           </div>
         </section>
 
-        {/* Pipeline Strip */}
+        {/* How It Works */}
         <section className="border-y border-[var(--color-rule)] bg-[var(--color-paper)]">
           <div className="container py-10 sm:py-12 space-y-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-display text-[var(--text-xl)] text-[var(--color-ink)]">
-                Sarvam AI is the entire engine
-              </h2>
-              <span className="text-xs font-mono-tech text-[var(--color-muted)]">
-                End-to-end 7-product pipeline
-              </span>
-            </div>
+            <h2 className="font-display text-[var(--text-xl)] text-[var(--color-ink)]">
+              How it works
+            </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {PIPELINE_STEPS.map((item) => {
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {HOW_IT_WORKS.map((item) => {
                 const Icon = item.icon;
                 return (
                   <div
                     key={item.step}
-                    className="ribbon-panel p-4 space-y-2.5 flex flex-col"
+                    className="ribbon-panel p-5 space-y-2.5 flex flex-col"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono-tech text-[var(--color-accent)]">
-                        {item.step} / {item.label}
+                      <span className="text-xs font-mono-tech text-[var(--color-accent)]">
+                        Step {item.step}
                       </span>
                       <Icon
                         className="h-4 w-4 text-[var(--color-muted)]"
                         strokeWidth={1.75}
                       />
                     </div>
-                    <p className="text-sm font-medium text-[var(--color-ink)]">
-                      {item.products}
+                    <p className="text-base font-medium text-[var(--color-ink)]">
+                      {item.title}
                     </p>
-                    <p className="text-xs text-[var(--color-muted)] leading-relaxed">
+                    <p className="text-sm text-[var(--color-muted)] leading-relaxed">
                       {item.desc}
                     </p>
                   </div>
@@ -189,10 +166,10 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Feature Cards */}
+        {/* Use Cases */}
         <section className="container py-12 sm:py-16 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {FEATURES.map((feat) => {
+            {USE_CASES.map((feat) => {
               const Icon = feat.icon;
               return (
                 <article
@@ -228,8 +205,8 @@ export default function LandingPage() {
 
           {/* Languages Pill Bar */}
           <div className="pt-4 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-mono-tech text-[var(--color-muted)] mr-1">
-              Languages:
+            <span className="text-xs text-[var(--color-muted)] mr-1">
+              Available in:
             </span>
             {LANGUAGES.map((l) => (
               <span
@@ -246,13 +223,10 @@ export default function LandingPage() {
       {/* Footer */}
       <footer className="border-t border-[var(--color-rule)] bg-[var(--color-paper)]">
         <div className="container py-5 flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--color-muted)]">
-          <span>
-            Samvaad · Built for the Sarvam AI Year-End Hackathon (Dec 25–30,
-            2026)
-          </span>
-          <div className="flex flex-wrap items-center gap-4 font-mono-tech">
+          <span>Samvaad · Powered by Sarvam AI</span>
+          <div className="flex flex-wrap items-center gap-4">
             <Link href="/studio" className="hover:text-[var(--color-accent)]">
-              Studio
+              Create Podcast
             </Link>
             <Link href="/demo" className="hover:text-[var(--color-accent)]">
               Demo

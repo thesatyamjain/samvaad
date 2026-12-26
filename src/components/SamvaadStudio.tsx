@@ -672,7 +672,7 @@ export default function SamvaadStudio() {
                   Samvaad
                 </h1>
                 <p className="text-xs text-[var(--color-muted)] hidden sm:block">
-                  Multilingual two-host audio studio and voice lab
+                  Turn any topic or PDF into a podcast in your language
                 </p>
               </div>
             </div>
@@ -712,7 +712,7 @@ export default function SamvaadStudio() {
                 }`}
                 strokeWidth={1.75}
               />
-              <span>Podcast Studio</span>
+              <span>Create Podcast</span>
             </button>
             <button
               type="button"
@@ -732,7 +732,7 @@ export default function SamvaadStudio() {
                 }`}
                 strokeWidth={1.75}
               />
-              <span>Voice Lab</span>
+              <span>Try Voices</span>
             </button>
           </div>
 
@@ -775,10 +775,10 @@ export default function SamvaadStudio() {
               <div>
                 <div className="flex items-baseline justify-between mb-2.5">
                   <span className="text-sm font-medium text-[var(--color-ink-2)]">
-                    Story presets
+                    Try an example
                   </span>
                   <span className="text-xs text-[var(--color-muted)]">
-                    One-click prompts
+                    One click
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -809,7 +809,7 @@ export default function SamvaadStudio() {
                     htmlFor="studio-topic"
                     className="block text-sm font-medium text-[var(--color-ink-2)]"
                   >
-                    Topic, article, or story prompt
+                    What should they talk about?
                   </label>
                   <div className="flex items-center gap-1.5">
                     <input
@@ -833,7 +833,7 @@ export default function SamvaadStudio() {
                       ) : (
                         <>
                           <FileUp className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          Upload PDF/Doc
+                          Upload PDF
                         </>
                       )}
                     </button>
@@ -860,7 +860,7 @@ export default function SamvaadStudio() {
                       ) : (
                         <>
                           <Mic className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          Speak topic (Saaras)
+                          Speak
                         </>
                       )}
                     </button>
@@ -1031,7 +1031,7 @@ export default function SamvaadStudio() {
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4" strokeWidth={1.75} />
-                    Generate 2-Host Script
+                    Create Podcast
                   </>
                 )}
               </button>
@@ -1039,13 +1039,13 @@ export default function SamvaadStudio() {
 
             {/* Right Stage: Episode Script & Audio Transport */}
             <section
-              aria-label="Episode script and audio"
+              aria-label="Your Podcast"
               className="lg:col-span-7 ribbon-panel p-4 sm:p-6 flex flex-col lg:min-h-[520px]"
             >
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 sm:gap-4 pb-4 sm:pb-5 border-b border-[var(--color-rule)]">
                 <div>
                   <h2 className="font-display text-[var(--text-xl)] text-[var(--color-ink)]">
-                    Episode script and audio
+                    Your Podcast
                   </h2>
                   <p className="text-xs text-[var(--color-muted)] mt-1">
                     {dialogue.length > 0
@@ -1072,7 +1072,7 @@ export default function SamvaadStudio() {
                       className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] ribbon-btn ribbon-btn--primary inline-flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
                     >
                       <Play className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      Play Full Episode
+                      Listen
                     </button>
                   )}
 
@@ -1090,7 +1090,7 @@ export default function SamvaadStudio() {
                     ) : (
                       <>
                         <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Export WAV
+                        Download Audio
                       </>
                     )}
                   </button>
@@ -1245,7 +1245,7 @@ export default function SamvaadStudio() {
                     </p>
                     <p className="text-xs text-[var(--color-muted)] mt-1.5 max-w-sm leading-relaxed">
                       Pick a story preset or enter your own topic on the left, then select{" "}
-                      <span className="text-[var(--color-accent)]">Generate 2-Host Script</span>.
+                      <span className="text-[var(--color-accent)]">Create Podcast</span>.
                     </p>
                   </div>
                 ) : (
@@ -1372,7 +1372,7 @@ export default function SamvaadStudio() {
             >
               <div>
                 <h2 className="font-display text-[var(--text-xl)] text-[var(--color-ink)]">
-                  Bulbul Voice Stress-Test Lab
+                  Try & Compare Voices
                 </h2>
                 <p className="text-xs text-[var(--color-muted)] mt-1">
                   Evaluate speakers, regional accents, code-mixed Hinglish, and pace on{" "}
@@ -1525,7 +1525,7 @@ export default function SamvaadStudio() {
                   ) : (
                     <>
                       <Volume2 className="h-4 w-4" strokeWidth={1.75} />
-                      Synthesize Take A
+                      Play Voice A
                     </>
                   )}
                 </button>
@@ -1557,7 +1557,7 @@ export default function SamvaadStudio() {
                   ) : (
                     <>
                       <Volume2 className="h-4 w-4" strokeWidth={1.75} />
-                      Compare Take B
+                      Play Voice B
                     </>
                   )}
                 </button>
@@ -1609,7 +1609,7 @@ export default function SamvaadStudio() {
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-display text-[var(--text-lg)] text-[var(--color-ink)]">
-                  Beta Tester Feedback Notes
+                  Notes on the voices
                 </h3>
                 <button
                   type="button"

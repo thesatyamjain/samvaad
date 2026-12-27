@@ -494,3 +494,61 @@ export async function parseDocumentWithVision(params: {
 
   return { text: text.slice(0, 4000), jobId };
 }
+
+/**
+ * Product 8: Content Studio — Instant Voice Cloning (/voices/clone)
+ * Clones a short reference clip (<=15s) and synthesizes speech in any supported Indian language.
+ */
+export async function cloneVoiceSpeech(params: {
+  refAudio: Blob;
+  filename?: string;
+  text: string;
+  languageCode?: string;
+  removeBackgroundNoise?: boolean;
+}): Promise<{
+  audioBase64: string;
+  requestId?: string;
+}> {
+  const apiKey = getApiKey();
+  const form = new FormData();
+  form.append("ref_audio", params.refAudio, params.filename || "reference.wav");
+  form.append("text", params.text.slice(0, 1000));
+  if (params.languageCode) {
+    form.append("language_code", params.languageCode);
+  }
+  form.append(
+    "remove_background_noise",
+    params.removeBackgroundNoise === false ? "false" : "true"
+  );
+  form.append("output_audio_codec", "wav");
+
+  const res = await fetch(`${SARVAM_BASE_URL}/voices/clone`, {
+    method: "POST",
+    headers: {
+      "api-subscription-key": apiKey,
+    },
+    body: form,
+    signal: AbortSignal.timeout(90_000),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Voice Cloning error (${res.status}): ${errText}`);
+  }
+
+  const data = (await res.json()) as {
+    audio?: string;
+    audio_b64?: string;
+    request_id?: string;
+  };
+  const audioBase64 = data.audio ?? data.audio_b64;
+  if (!audioBase64) {
+    throw new Error("Instant Voice Cloning returned no audio data.");
+  }
+
+  return {
+    audioBase64,
+    requestId: data.request_id,
+  };
+}
+

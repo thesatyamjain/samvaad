@@ -218,11 +218,20 @@ export default function SamvaadStudio() {
   const [isLabBLoading, setIsLabBLoading] = useState(false);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [cloneClip, setCloneClip] = useState<Blob | null>(null);
+  const [cloneClipName, setCloneClipName] = useState<string>("");
+  const [cloneConsent, setCloneConsent] = useState(false);
+  const [isCloneRecording, setIsCloneRecording] = useState(false);
+  const [isCloning, setIsCloning] = useState(false);
+  const [cloneAudio, setCloneAudio] = useState<string | null>(null);
+  const [cloneRequestId, setCloneRequestId] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopFlagRef = useRef(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const docInputRef = useRef<HTMLInputElement | null>(null);
+  const cloneInputRef = useRef<HTMLInputElement | null>(null);
+  const cloneRecorderRef = useRef<MediaRecorder | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -679,6 +688,79 @@ export default function SamvaadStudio() {
       window.setTimeout(() => setCopiedNotes(false), 1800);
     } catch {
       setError("Could not copy notes to clipboard");
+    }
+  };
+
+  const handleCloneRecordToggle = async () => {
+    if (isCloneRecording && cloneRecorderRef.current) {
+      cloneRecorderRef.current.stop();
+      setIsCloneRecording(false);
+      return;
+    }
+
+    setError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunks, {
+          type: recorder.mimeType || "audio/webm",
+        });
+        setCloneClip(blob);
+        setCloneClipName("Mic recording");
+      };
+      cloneRecorderRef.current = recorder;
+      recorder.start();
+      setIsCloneRecording(true);
+    } catch {
+      setError("Microphone access denied or unavailable for voice cloning.");
+    }
+  };
+
+  const handleCloneFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setError("Reference audio clip must be under 10 MB (3–15 seconds).");
+      return;
+    }
+    setError(null);
+    setCloneClip(file);
+    setCloneClipName(file.name);
+  };
+
+  const handleCloneSpeak = async () => {
+    if (!cloneClip || !labText.trim() || !cloneConsent) return;
+    stopPlayback();
+    setError(null);
+    setIsCloning(true);
+    try {
+      const formData = new FormData();
+      formData.append("refAudio", cloneClip, cloneClipName || "reference.wav");
+      formData.append("text", labText.replace(/<[^>]+>|\[[A-Z]+\]/g, "").trim() || labText);
+      formData.append("languageCode", labLang);
+      formData.append("removeBackgroundNoise", "true");
+
+      const res = await fetch("/api/clone-voice", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await safeJson(res);
+      if (!res.ok) throw new Error(data.error || "Voice cloning failed.");
+      setCloneAudio(data.audioBase64);
+      setCloneRequestId(data.requestId ?? null);
+      setIsCloning(false);
+      void playBase64(data.audioBase64).catch(() => {});
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Voice cloning error");
+    } finally {
+      setIsCloning(false);
     }
   };
 
@@ -1694,51 +1776,168 @@ export default function SamvaadStudio() {
               )}
             </section>
 
-            <section
-              aria-label="Beta tester feedback notes"
-              className="lg:col-span-5 ribbon-panel p-4 sm:p-6 space-y-4"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-[var(--text-lg)] text-[var(--color-ink)]">
-                  Notes on the voices
-                </h3>
+            <div className="lg:col-span-5 space-y-5">
+              <section
+                aria-label="Instant voice cloning"
+                className="ribbon-panel p-4 sm:p-6 space-y-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-[var(--text-lg)] text-[var(--color-ink)]">
+                      Clone Your Voice
+                    </h3>
+                    <p className="text-xs text-[var(--color-muted)] mt-1">
+                      Record or upload a clean 5–15s clip, then speak the test text in any Indian language.
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-mono-tech uppercase tracking-[0.06em] px-2 py-0.5 rounded-[var(--radius-pill)] border border-[var(--color-rule)] text-[var(--color-accent)]">
+                    Beta
+                  </span>
+                </div>
+
+                <input
+                  ref={cloneInputRef}
+                  type="file"
+                  accept="audio/*"
+                  onChange={handleCloneFileChange}
+                  className="hidden"
+                />
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCloneRecordToggle}
+                    className={`min-h-[40px] px-3 py-1.5 text-xs rounded-[var(--radius-part)] border inline-flex items-center gap-1.5 cursor-pointer transition-[border-color,color] duration-[var(--dur-micro)] ${
+                      isCloneRecording
+                        ? "border-[var(--color-accent)] text-[var(--color-accent)] bg-[var(--color-paper)]"
+                        : "border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-ink-2)] hover:border-[var(--color-accent)]"
+                    }`}
+                  >
+                    {isCloneRecording ? (
+                      <>
+                        <Square className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        Stop recording
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        Record 5–15s
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => cloneInputRef.current?.click()}
+                    className="min-h-[40px] px-3 py-1.5 text-xs rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-ink-2)] hover:border-[var(--color-accent)] inline-flex items-center gap-1.5 cursor-pointer transition-[border-color] duration-[var(--dur-micro)]"
+                  >
+                    <FileUp className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    Upload audio
+                  </button>
+
+                  {cloneClipName && (
+                    <span className="text-[11px] font-mono-tech text-[var(--color-success)] truncate max-w-[160px]">
+                      {cloneClipName}
+                    </span>
+                  )}
+                </div>
+
+                <label className="flex items-start gap-2 text-xs text-[var(--color-muted)] cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={cloneConsent}
+                    onChange={(e) => setCloneConsent(e.target.checked)}
+                    className="mt-0.5 accent-[var(--color-accent)]"
+                  />
+                  <span>
+                    I confirm this is my voice or I have permission to clone it.
+                  </span>
+                </label>
+
                 <button
                   type="button"
-                  onClick={handleCopyNotes}
-                  disabled={!betaNotes.trim()}
-                  className="min-h-[36px] px-2.5 text-xs text-[var(--color-muted)] hover:text-[var(--color-ink)] inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                  onClick={handleCloneSpeak}
+                  disabled={!cloneClip || !cloneConsent || !labText.trim() || isCloning}
+                  className="w-full ribbon-btn ribbon-btn--primary min-h-[44px] inline-flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                 >
-                  {copiedNotes ? (
+                  {isCloning ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[var(--color-success)]" strokeWidth={1.75} />
-                      Copied
+                      <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                      Cloning &amp; Speaking…
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      Copy notes
+                      <Volume2 className="h-4 w-4" strokeWidth={1.75} />
+                      Speak in Cloned Voice
                     </>
                   )}
                 </button>
-              </div>
-              <p className="text-xs text-[var(--color-muted)] leading-relaxed">
-                Jot down voice naturalness, code-mixing accuracy, or pronunciation observations
-                while testing, then submit to Sarvam&apos;s feedback form.
-              </p>
-              <div className="ribbon-well p-1">
-                <textarea
-                  rows={6}
-                  value={betaNotes}
-                  onChange={(e) => setBetaNotes(e.target.value)}
-                  placeholder="- Hinglish pronunciation on 'UPI' was crisp...&#10;- Pace at 1.1x feels most natural for conversational dialogue..."
-                  className="w-full bg-transparent px-3 py-2 text-base sm:text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none resize-y"
-                />
-              </div>
-              <div className="flex justify-between text-xs font-mono-tech text-[var(--color-muted)]">
-                <span>{betaNotes.length} chars</span>
-                <span>{betaNotes.trim() ? betaNotes.trim().split(/\r?\n/).length : 0} lines</span>
-              </div>
-            </section>
+
+                {cloneAudio && (
+                  <div className="pt-3 border-t border-[var(--color-rule)] space-y-1.5">
+                    <span className="text-[11px] font-mono-tech text-[var(--color-muted)]">
+                      Cloned Output ({labLang})
+                    </span>
+                    <audio
+                      controls
+                      src={`data:audio/wav;base64,${cloneAudio}`}
+                      className="w-full"
+                    />
+                    {cloneRequestId && (
+                      <p className="text-[11px] font-mono-tech text-[var(--color-muted)]">
+                        request_id: {cloneRequestId}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </section>
+
+              <section
+                aria-label="Beta tester feedback notes"
+                className="ribbon-panel p-4 sm:p-6 space-y-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-[var(--text-lg)] text-[var(--color-ink)]">
+                    Notes on the voices
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={handleCopyNotes}
+                    disabled={!betaNotes.trim()}
+                    className="min-h-[36px] px-2.5 text-xs text-[var(--color-muted)] hover:text-[var(--color-ink)] inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                  >
+                    {copiedNotes ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[var(--color-success)]" strokeWidth={1.75} />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        Copy notes
+                      </>
+                    )}
+                  </button>
+                </div>
+                <p className="text-xs text-[var(--color-muted)] leading-relaxed">
+                  Jot down voice naturalness, code-mixing accuracy, or pronunciation observations
+                  while testing, then submit to Sarvam&apos;s feedback form.
+                </p>
+                <div className="ribbon-well p-1">
+                  <textarea
+                    rows={6}
+                    value={betaNotes}
+                    onChange={(e) => setBetaNotes(e.target.value)}
+                    placeholder="- Hinglish pronunciation on 'UPI' was crisp...&#10;- Pace at 1.1x feels most natural for conversational dialogue..."
+                    className="w-full bg-transparent px-3 py-2 text-base sm:text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none resize-y"
+                  />
+                </div>
+                <div className="flex justify-between text-xs font-mono-tech text-[var(--color-muted)]">
+                  <span>{betaNotes.length} chars</span>
+                  <span>{betaNotes.trim() ? betaNotes.trim().split(/\r?\n/).length : 0} lines</span>
+                </div>
+              </section>
+            </div>
           </div>
         )}
       </main>

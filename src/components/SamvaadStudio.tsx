@@ -425,11 +425,34 @@ export default function SamvaadStudio() {
 
     try {
       const updated = [...dialogue];
+      const pending = new Map<number, Promise<AudioTurn>>();
+
+      const queueTurn = (idx: number): Promise<AudioTurn> => {
+        const existing = pending.get(idx);
+        if (existing) return existing;
+        const p = synthesizeTurn(updated[idx]).then((synthesized) => {
+          updated[idx] = synthesized;
+          setDialogue((prev) =>
+            prev.map((item, j) => (j === idx ? synthesized : item))
+          );
+          return synthesized;
+        });
+        pending.set(idx, p);
+        return p;
+      };
+
+      // Kick off first 2 turns immediately
+      queueTurn(0);
+      if (updated.length > 1) void queueTurn(1).catch(() => {});
+
       for (let i = 0; i < updated.length; i++) {
         if (stopFlagRef.current) break;
-        const synthesized = await synthesizeTurn(updated[i]);
-        updated[i] = synthesized;
-        setDialogue([...updated]);
+
+        // Pre-fetch up to 2 turns ahead while current turn is fetched/playing
+        if (i + 1 < updated.length) void queueTurn(i + 1).catch(() => {});
+        if (i + 2 < updated.length) void queueTurn(i + 2).catch(() => {});
+
+        const synthesized = await queueTurn(i);
         if (stopFlagRef.current) break;
 
         setIsSynthesizingAll(false);

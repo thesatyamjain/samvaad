@@ -913,9 +913,24 @@ export default function SamvaadStudio() {
             <section
               aria-label="Episode configuration"
               className={`${
-                dialogue.length > 0 ? "lg:col-span-5 " : ""
+              dialogue.length > 0 ? "lg:col-span-5 " : ""
               }ribbon-panel p-4 sm:p-6 space-y-5 sm:space-y-6`}
             >
+              {dialogue.length === 0 && (
+                <SamvaadMascots
+                  hostAName={SPEAKERS.find((s) => s.id === hostASpeaker)?.name ?? "Mohit"}
+                  hostBName={SPEAKERS.find((s) => s.id === hostBSpeaker)?.name ?? "Ritu"}
+                  activeSpeaker={null}
+                  mode={
+                    isGeneratingScript
+                      ? "thinking"
+                      : isRecording
+                      ? "listening"
+                      : "idle"
+                  }
+                />
+              )}
+
               <div>
                 <div className="flex items-baseline justify-between mb-2.5">
                   <span className="text-sm font-medium text-[var(--color-ink-2)]">

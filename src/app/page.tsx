@@ -9,6 +9,7 @@ import {
   Headphones,
 } from "lucide-react";
 import SamvaadLogo from "@/components/SamvaadLogo";
+import SamvaadMascots from "@/components/SamvaadMascots";
 import { LANGUAGES } from "@/lib/presets";
 
 const HOW_IT_WORKS = [
@@ -124,6 +125,18 @@ export default function LandingPage() {
                 <Play className="h-4 w-4" strokeWidth={1.75} />
                 Watch 1-Min Demo
               </Link>
+            </div>
+
+            <div className="pt-4 max-w-xl space-y-2">
+              <p className="text-xs font-mono-tech text-[var(--color-muted)]">
+                Meet your AI hosts — move your cursor or tap to say hi
+              </p>
+              <SamvaadMascots
+                hostAName="Mohit"
+                hostBName="Ritu"
+                activeSpeaker={null}
+                mode="idle"
+              />
             </div>
           </div>
         </section>

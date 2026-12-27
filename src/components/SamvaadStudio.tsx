@@ -29,6 +29,8 @@ import {
 } from "@/lib/presets";
 import type { DialogueTurn, PrismEvaluation } from "@/lib/sarvam";
 import { mergeWavBase64Clips } from "@/lib/audio";
+import { TextLoader } from "@/components/ui/text-loader";
+import { VoiceAssistantWidget } from "@/components/ui/voice-assistant-widget";
 
 interface AudioTurn extends DialogueTurn {
   audioBase64?: string;
@@ -1195,10 +1197,7 @@ export default function SamvaadStudio() {
                 className="w-full ribbon-btn ribbon-btn--primary min-h-[52px] inline-flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-50 cursor-pointer"
               >
                 {isGeneratingScript ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
-                    Writing podcast…
-                  </>
+                  <TextLoader text="Writing podcast…" variant="sunset" textColor="#FFFFFF" />
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4" strokeWidth={1.75} />
@@ -1803,40 +1802,26 @@ export default function SamvaadStudio() {
                   className="hidden"
                 />
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCloneRecordToggle}
-                    className={`min-h-[40px] px-3 py-1.5 text-xs rounded-[var(--radius-part)] border inline-flex items-center gap-1.5 cursor-pointer transition-[border-color,color] duration-[var(--dur-micro)] ${
-                      isCloneRecording
-                        ? "border-[var(--color-accent)] text-[var(--color-accent)] bg-[var(--color-paper)]"
-                        : "border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-ink-2)] hover:border-[var(--color-accent)]"
-                    }`}
-                  >
-                    {isCloneRecording ? (
-                      <>
-                        <Square className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Stop recording
-                      </>
-                    ) : (
-                      <>
-                        <Mic className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Record 5–15s
-                      </>
-                    )}
-                  </button>
+                <VoiceAssistantWidget
+                  title="Voice Sample"
+                  idleLabel={cloneClipName ? `Ready: ${cloneClipName}` : "Tap mic to record 5–15s"}
+                  label="Recording… tap to stop"
+                  active={isCloneRecording}
+                  onToggle={handleCloneRecordToggle}
+                />
 
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => cloneInputRef.current?.click()}
                     className="min-h-[40px] px-3 py-1.5 text-xs rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-ink-2)] hover:border-[var(--color-accent)] inline-flex items-center gap-1.5 cursor-pointer transition-[border-color] duration-[var(--dur-micro)]"
                   >
                     <FileUp className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    Upload audio
+                    Or upload audio clip
                   </button>
 
                   {cloneClipName && (
-                    <span className="text-[11px] font-mono-tech text-[var(--color-success)] truncate max-w-[160px]">
+                    <span className="text-[11px] font-mono-tech text-[var(--color-success)] truncate max-w-[180px]">
                       {cloneClipName}
                     </span>
                   )}

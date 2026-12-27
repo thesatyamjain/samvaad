@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import Link from "next/link";
+import SamvaadLogo from "@/components/SamvaadLogo";
 import {
   Mic2,
   Sparkles,
@@ -10,7 +12,6 @@ import {
   Volume2,
   Loader2,
   Sliders,
-  Radio,
   AlertCircle,
   Copy,
   Check,
@@ -799,19 +800,17 @@ export default function SamvaadStudio() {
       <header className="sm:sticky sm:top-0 z-[var(--z-sticky-nav)] border-b border-[var(--color-rule)] bg-[var(--color-paper)]">
         <div className="container pt-3 sm:py-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
           <div className="flex items-center justify-between gap-3 sm:py-3.5">
-            <div className="flex items-center gap-3">
-              <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] flex items-center justify-center shadow-[var(--edge-light),var(--shadow-part)] shrink-0">
-                <Radio className="h-4 w-4 text-[var(--color-accent)]" strokeWidth={1.75} />
-              </div>
+            <Link href="/" className="flex items-center gap-3 no-underline group">
+              <SamvaadLogo className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" />
               <div>
-                <h1 className="font-display text-[var(--text-lg)] font-medium leading-tight text-[var(--color-ink)]">
+                <h1 className="font-display text-[var(--text-lg)] font-medium leading-tight text-[var(--color-ink)] group-hover:text-[var(--color-accent)] transition-colors">
                   Samvaad
                 </h1>
                 <p className="text-xs text-[var(--color-muted)] hidden sm:block">
                   Turn any topic or PDF into a podcast in your language
                 </p>
               </div>
-            </div>
+            </Link>
 
             <span className="sm:hidden text-xs font-mono-tech px-2.5 py-1 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-accent)]">
               {ttsModelBadge}

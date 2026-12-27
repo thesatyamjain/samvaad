@@ -31,6 +31,7 @@ import type { DialogueTurn, PrismEvaluation } from "@/lib/sarvam";
 import { mergeWavBase64Clips } from "@/lib/audio";
 import { TextLoader } from "@/components/ui/text-loader";
 import { VoiceAssistantWidget } from "@/components/ui/voice-assistant-widget";
+import SamvaadMascots from "@/components/SamvaadMascots";
 
 interface AudioTurn extends DialogueTurn {
   audioBase64?: string;
@@ -1267,6 +1268,32 @@ export default function SamvaadStudio() {
                   </button>
                 </div>
               </div>
+
+              {/* Reactive Host Mascots */}
+              <SamvaadMascots
+                className="pt-3.5 pb-1"
+                hostAName={SPEAKERS.find((s) => s.id === hostASpeaker)?.name ?? "Mohit"}
+                hostBName={SPEAKERS.find((s) => s.id === hostBSpeaker)?.name ?? "Ritu"}
+                activeSpeaker={
+                  activePlayIndex !== null
+                    ? dialogue[activePlayIndex]?.speaker ?? null
+                    : null
+                }
+                mode={
+                  activePlayIndex !== null
+                    ? "speaking"
+                    : isGeneratingScript
+                    ? "thinking"
+                    : isRecording
+                    ? "listening"
+                    : "idle"
+                }
+                emotionText={
+                  activePlayIndex !== null
+                    ? `${dialogue[activePlayIndex]?.emotion ?? ""} ${dialogue[activePlayIndex]?.text ?? ""}`
+                    : undefined
+                }
+              />
 
               {/* 10-Language Sarvam Translate Bar */}
               {dialogue.length > 0 && (

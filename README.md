@@ -46,14 +46,18 @@ flowchart LR
 | 5 | **Sarvam Prism** | `/v2/systemone` (`sarvam-prism`) | Calibrated Decisions API scoring Naturalness %, Engagement Quality, and Episode Vibe. |
 | 6 | **Sarvam Translate** | `/translate` (`sarvam-translate:v1`) | 1-click localization of generated episodes across **11 Indian languages**. |
 | 7 | **Bulbul TTS** | `/text-to-speech` (`SARVAM_TTS_MODEL` — Sarvam's latest TTS model) | Multi-speaker expressive audio synthesis, inline emotion/sound tags, Voice Lab A/B Compare, and `.wav` export. |
+| 8 | **Content Studio (Voice Cloning)** | `/voices/clone` | Record or upload a 5–15s reference clip and speak any Indian-language text in your cloned voice. |
+| 9 | **Sarvam Dictate** | `/v2/dictate` (`dictate-v1`) | Clean, punctuated voice-to-topic and spoken follow-up dictation (with automatic `saaras:v3` fallback). |
 
 ---
 
 ## Key Features
-* **Landing Page (`/`) & Console (`/studio`):** Clean, Ribbon-themed editorial design with 1-click demo presets for zero-friction judging.
+* **Landing Page (`/`) & Console (`/studio`):** Plain-English editorial UI with **interactive Nāda-Bindu host mascots** (eye-tracking, blinking, lip-sync, and tap-to-speak) and 1-click sample topics.
+* **"Ask the Hosts" (Interactive Mid-Episode Q&A):** Type or speak a follow-up question anytime during playback — the two hosts pause, answer in character using `Sarvam 105B` + Bulbul, and resume seamlessly.
+* **Public Article URL Import (`/api/fetch-url`):** Paste any public news or blog link to extract readable text and turn it into an audio conversation.
 * **Director Mode:** Edit any dialogue line inline, insert per-turn emotion/sound tags (`<happy>`, `<sad>`, `<angry>`, `<fear>`, `<confused>`, `<whisper>`, `<shout>`, `[LAUGH]`), and re-voice just that turn.
-* **Studio Transport Deck:** Live active-speaker indicator, voiced progress bar, **Prev / Next** turn navigation, and sequential full-episode playback.
-* **Voice Lab (Beta Eval):** Side-by-side **Take A vs Take B** comparison across 13 curated regional persona voices, with **Pace** (`0.5x–2.0x`), **Pitch** (`-0.5` to `+0.5`), `request_id` & `warnings` readout, and feedback notes.
+* **Studio Transport Deck:** Gapless 2-turn lookahead pre-fetching, live active-speaker indicator, voiced progress bar, **Prev / Next** turn navigation, and **Copy Script**.
+* **Voice Lab (Beta Eval):** Side-by-side **Take A vs Take B** comparison across 13 curated regional persona voices + **Clone Your Voice**, with **Pace** (`0.5x–2.0x`), **Pitch** (`-0.5` to `+0.5`), `request_id` & `warnings` readout, and feedback notes.
 * **11 Supported Indian Languages:** Hindi (`hi-IN`), English India (`en-IN`), Tamil (`ta-IN`), Telugu (`te-IN`), Kannada (`kn-IN`), Bengali (`bn-IN`), Marathi (`mr-IN`), Gujarati (`gu-IN`), Malayalam (`ml-IN`), Punjabi (`pa-IN`), and Odia (`od-IN`).
 * **Full Episode `.wav` Export:** Client-side PCM WAV stitching joins every host turn into a single downloadable audio file.
 

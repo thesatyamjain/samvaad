@@ -228,6 +228,10 @@ export default function SamvaadStudio() {
   const [isCloning, setIsCloning] = useState(false);
   const [cloneAudio, setCloneAudio] = useState<string | null>(null);
   const [cloneRequestId, setCloneRequestId] = useState<string | null>(null);
+  const [hostQuestion, setHostQuestion] = useState("");
+  const [isAskingHosts, setIsAskingHosts] = useState(false);
+  const [isAskRecording, setIsAskRecording] = useState(false);
+  const [copiedScript, setCopiedScript] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopFlagRef = useRef(false);
@@ -235,6 +239,7 @@ export default function SamvaadStudio() {
   const docInputRef = useRef<HTMLInputElement | null>(null);
   const cloneInputRef = useRef<HTMLInputElement | null>(null);
   const cloneRecorderRef = useRef<MediaRecorder | null>(null);
+  const askRecorderRef = useRef<MediaRecorder | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -517,17 +522,18 @@ export default function SamvaadStudio() {
           form.append("file", audioBlob, "topic.webm");
           form.append("languageCode", languageCode);
 
-          const res = await fetch("/api/transcribe", {
+          const res = await fetch("/api/dictate", {
             method: "POST",
             body: form,
           });
           const data = await safeJson(res);
-          if (!res.ok) throw new Error(data.error || "Transcription failed");
-          if (data.transcript) {
+          if (!res.ok) throw new Error(data.error || "Dictation failed");
+          const spoken = data.text || data.transcript;
+          if (spoken) {
             setTopic((prev) =>
               prev && prev !== STORY_PRESETS[0].topic
-                ? `${prev} ${data.transcript}`
-                : data.transcript
+                ? `${prev} ${spoken}`
+                : spoken
             );
           }
         } catch (err) {
@@ -544,6 +550,130 @@ export default function SamvaadStudio() {
       setIsRecording(true);
     } catch {
       setError("Microphone access denied or unavailable in this browser.");
+    }
+  };
+
+  const handleAskHosts = async (overrideQuestion?: string) => {
+    const q = (overrideQuestion ?? hostQuestion).trim();
+    if (!q || !dialogue.length || isAskingHosts) return;
+    stopPlayback();
+    stopFlagRef.current = false;
+    setError(null);
+    setIsAskingHosts(true);
+
+    try {
+      const hostA = SPEAKERS.find((s) => s.id === hostASpeaker)?.name ?? "Mohit";
+      const hostB = SPEAKERS.find((s) => s.id === hostBSpeaker)?.name ?? "Ritu";
+      const langLabel =
+        LANGUAGES.find((l) => l.code === languageCode)?.label ?? "Hindi";
+
+      const res = await fetch("/api/ask-hosts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: q,
+          topic,
+          recentTurns: dialogue,
+          languageCode,
+          languageLabel: langLabel,
+          hostAName: hostA,
+          hostBName: hostB,
+        }),
+      });
+      const data = await safeJson(res);
+      if (!res.ok) throw new Error(data.error || "Hosts could not reply.");
+
+      const replyTurns = Array.isArray(data.turns)
+        ? (data.turns as AudioTurn[])
+        : [];
+      if (!replyTurns.length) return;
+
+      const startIndex = dialogue.length;
+      const extended = [...dialogue, ...replyTurns];
+      setDialogue(extended);
+      setHostQuestion("");
+
+      // Pre-fetch & play the 2 live reply turns immediately
+      const synthPromises = replyTurns.map((t) => synthesizeTurn(t));
+      for (let i = 0; i < replyTurns.length; i++) {
+        if (stopFlagRef.current) break;
+        const synthesized = await synthPromises[i];
+        const targetIdx = startIndex + i;
+        setDialogue((prev) =>
+          prev.map((item, idx) => (idx === targetIdx ? synthesized : item))
+        );
+        if (stopFlagRef.current) break;
+        setActivePlayIndex(targetIdx);
+        if (synthesized.audioBase64) {
+          await playBase64(synthesized.audioBase64);
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Ask the hosts failed");
+    } finally {
+      setIsAskingHosts(false);
+      setActivePlayIndex(null);
+    }
+  };
+
+  const handleAskMicToggle = async () => {
+    if (isAskRecording && askRecorderRef.current) {
+      askRecorderRef.current.stop();
+      setIsAskRecording(false);
+      return;
+    }
+
+    setError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunks, {
+          type: recorder.mimeType || "audio/webm",
+        });
+        try {
+          const form = new FormData();
+          form.append("file", blob, "question.webm");
+          form.append("languageCode", languageCode);
+          const res = await fetch("/api/dictate", { method: "POST", body: form });
+          const data = await safeJson(res);
+          if (!res.ok) throw new Error(data.error || "Could not hear question");
+          const spoken = String(data.text || data.transcript || "").trim();
+          if (spoken) {
+            setHostQuestion(spoken);
+            void handleAskHosts(spoken);
+          }
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Voice question failed");
+        }
+      };
+      askRecorderRef.current = recorder;
+      recorder.start();
+      setIsAskRecording(true);
+    } catch {
+      setError("Microphone access denied or unavailable.");
+    }
+  };
+
+  const handleCopyScript = async () => {
+    if (!dialogue.length) return;
+    const formatted = [
+      `Samvaad Episode (${activeLanguage?.label ?? languageCode})`,
+      `Topic: ${topic.slice(0, 140)}`,
+      "",
+      ...dialogue.map((t) => `${t.speakerName}: ${t.text}`),
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(formatted);
+      setCopiedScript(true);
+      window.setTimeout(() => setCopiedScript(false), 1800);
+    } catch {
+      setError("Could not copy script.");
     }
   };
 
@@ -1308,6 +1438,25 @@ export default function SamvaadStudio() {
                       </>
                     )}
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCopyScript}
+                    disabled={!dialogue.length}
+                    className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] ribbon-btn inline-flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer"
+                  >
+                    {copiedScript ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[var(--color-success)]" strokeWidth={1.75} />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        Copy Script
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
 
@@ -1324,9 +1473,9 @@ export default function SamvaadStudio() {
                 mode={
                   activePlayIndex !== null
                     ? "speaking"
-                    : isGeneratingScript
+                    : isGeneratingScript || isAskingHosts
                     ? "thinking"
-                    : isRecording
+                    : isRecording || isAskRecording
                     ? "listening"
                     : "idle"
                 }
@@ -1342,6 +1491,57 @@ export default function SamvaadStudio() {
                   }
                 }}
               />
+
+              {/* Interactive "Ask the Hosts" Mid-Episode Q&A */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleAskHosts();
+                }}
+                className="mt-2.5 flex items-center gap-2"
+              >
+                <div className="ribbon-well flex-1 flex items-center px-2.5">
+                  <input
+                    type="text"
+                    value={hostQuestion}
+                    onChange={(e) => setHostQuestion(e.target.value)}
+                    placeholder="Ask the hosts a follow-up question…"
+                    aria-label="Ask the hosts a follow-up question"
+                    className="w-full bg-transparent py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAskMicToggle}
+                  disabled={isAskingHosts}
+                  aria-label={isAskRecording ? "Stop question recording" : "Ask with voice"}
+                  className={`min-h-[40px] px-3 rounded-[var(--radius-part)] border inline-flex items-center gap-1.5 text-xs cursor-pointer transition-[border-color,color] duration-[var(--dur-micro)] ${
+                    isAskRecording
+                      ? "border-[var(--color-accent)] text-[var(--color-accent)] bg-[var(--color-paper)]"
+                      : "border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-ink-2)] hover:border-[var(--color-accent)]"
+                  }`}
+                >
+                  {isAskRecording ? (
+                    <Square className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  ) : (
+                    <Mic className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  )}
+                </button>
+                <button
+                  type="submit"
+                  disabled={!hostQuestion.trim() || isAskingHosts}
+                  className="ribbon-btn ribbon-btn--primary min-h-[40px] px-4 text-xs inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                >
+                  {isAskingHosts ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.75} />
+                      Replying…
+                    </>
+                  ) : (
+                    "Ask"
+                  )}
+                </button>
+              </form>
 
               {/* 10-Language Sarvam Translate Bar */}
               {dialogue.length > 0 && (

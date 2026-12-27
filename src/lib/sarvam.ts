@@ -552,3 +552,127 @@ export async function cloneVoiceSpeech(params: {
   };
 }
 
+/**
+ * Product 10: Sarvam Dictate (/v2/dictate, model: dictate-v1)
+ * Turns spoken voice notes into clean, punctuated text without fillers or false starts.
+ */
+export async function dictateAudio(params: {
+  audioBlob: Blob;
+  filename?: string;
+  languageCode?: string;
+}): Promise<{ text: string; transcript: string }> {
+  const apiKey = getApiKey();
+  const form = new FormData();
+  form.append("file", params.audioBlob, params.filename || "dictation.webm");
+  form.append("model", "dictate-v1");
+  if (params.languageCode) {
+    form.append("language_code", params.languageCode);
+  }
+
+  const res = await fetch(`${SARVAM_BASE_URL}/v2/dictate`, {
+    method: "POST",
+    headers: {
+      "api-subscription-key": apiKey,
+    },
+    body: form,
+    signal: AbortSignal.timeout(30_000),
+  });
+
+  if (!res.ok) {
+    // Graceful fallback to Saaras STT if container format isn't supported by /v2/dictate
+    const fallback = await transcribeAudio({
+      audioBlob: params.audioBlob,
+      filename: params.filename,
+      languageCode: params.languageCode,
+    });
+    return {
+      text: fallback.transcript,
+      transcript: fallback.transcript,
+    };
+  }
+
+  const data = (await res.json()) as { text?: string; transcript?: string };
+  const finished = String(data?.text ?? data?.transcript ?? "").trim();
+  return {
+    text: finished,
+    transcript: String(data?.transcript ?? finished).trim(),
+  };
+}
+
+/**
+ * Interactive "Ask the Hosts" Q&A (Sarvam 105B with Gemma 4 fallback)
+ * Generates a 2-turn in-character reply to a listener's mid-episode question.
+ */
+export async function answerHostQuestion(params: {
+  question: string;
+  topic: string;
+  recentTurns: DialogueTurn[];
+  languageCode: string;
+  languageLabel: string;
+  hostAName: string;
+  hostBName: string;
+}): Promise<DialogueTurn[]> {
+  const apiKey = getApiKey();
+  const contextSnippet = params.recentTurns
+    .slice(-4)
+    .map((t) => `${t.speakerName}: ${t.text}`)
+    .join("\n");
+
+  const systemPrompt = `You are writing a live, interactive 2-turn reply for an Indian podcast episode.
+Hosts: ${params.hostAName} (Host A) and ${params.hostBName} (Host B).
+Language: ${params.languageLabel} (${params.languageCode}). Write Indian words in native script, natural conversational tone.
+A listener just raised their hand and asked a question mid-episode.
+Turn 1 (Host A): Warmly acknowledge the listener's question and answer it clearly in context (<happy> or <warm> if natural).
+Turn 2 (Host B): Add one sharp insight or example and bridge smoothly back to the show.
+Keep each turn under 280 characters. Return ONLY a valid JSON array of 2 objects with keys: "speaker" ("A" or "B"), "speakerName" (string), "text" (string), "emotion" (string).`;
+
+  const userPrompt = `Episode Topic: ${params.topic.slice(0, 500)}\nRecent lines:\n${contextSnippet}\n\nListener Question: ${params.question}`;
+
+  const callModel = async (endpoint: string, model: string, flagship: boolean) => {
+    const payload: Record<string, unknown> = {
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      temperature: 0.7,
+      max_tokens: flagship ? 4096 : 2048,
+    };
+    if (flagship) payload.reasoning_effort = "low";
+
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return "";
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    return data?.choices?.[0]?.message?.content ?? "";
+  };
+
+  let raw = await callModel(`${SARVAM_BASE_URL}/v1/chat/completions`, "sarvam-105b", true);
+  let match = raw.match(/\[[\s\S]*\]/);
+  if (!match) {
+    raw = await callModel(`${SARVAM_BASE_URL}/v2/chat/completions`, "gemma4", false);
+    match = raw.match(/\[[\s\S]*\]/);
+  }
+  if (!match) {
+    throw new Error("Could not generate host reply for that question.");
+  }
+
+  const parsed = JSON.parse(match[0]) as DialogueTurn[];
+  return parsed.slice(0, 2).map((turn, idx) => ({
+    speaker: turn.speaker === "B" ? "B" : "A",
+    speakerName:
+      turn.speakerName || (turn.speaker === "B" ? params.hostBName : params.hostAName),
+    text: String(turn.text || "").trim(),
+    emotion: String(turn.emotion || (idx === 0 ? "warm" : "curious")),
+  }));
+}
+
+

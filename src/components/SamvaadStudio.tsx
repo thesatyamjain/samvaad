@@ -931,33 +931,34 @@ export default function SamvaadStudio() {
 
               <div>
                 <div className="flex items-baseline justify-between mb-2.5">
-                  <span className="text-sm font-medium text-[var(--color-ink-2)]">
+                  <label
+                    id="example-preset-label"
+                    htmlFor="example-preset"
+                    className="text-sm font-medium text-[var(--color-ink-2)]"
+                  >
                     Try an example
-                  </span>
+                  </label>
                   <span className="text-xs text-[var(--color-muted)]">
                     One click
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {STORY_PRESETS.map((preset) => {
-                    const isSelected = topic === preset.topic;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => applyPreset(preset)}
-                        className={`min-h-[38px] text-xs px-3 py-2 rounded-[var(--radius-part)] border text-left cursor-pointer transition-[background-color,border-color,color] duration-[var(--dur-micro)] ${
-                          isSelected
-                            ? "bg-[var(--color-accent-soft)] border-[var(--color-accent)] text-[var(--color-ink)]"
-                            : "bg-[var(--color-paper)] border-[var(--color-rule)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--metal-hi)]"
-                        }`}
-                      >
-                        {preset.title}
-                      </button>
-                    );
-                  })}
-                </div>
+                <RibbonSelect
+                  id="example-preset"
+                  labelId="example-preset-label"
+                  value={STORY_PRESETS.find((p) => p.topic === topic)?.id ?? "custom"}
+                  onChange={(val) => {
+                    const preset = STORY_PRESETS.find((p) => p.id === val);
+                    if (preset) applyPreset(preset);
+                  }}
+                  options={[
+                    { value: "custom", label: "Choose a sample topic…", hint: "Custom" },
+                    ...STORY_PRESETS.map((preset) => ({
+                      value: preset.id,
+                      label: preset.title,
+                      hint: preset.category,
+                    })),
+                  ]}
+                />
               </div>
 
               <div className="pt-4 border-t border-[var(--color-rule)]">

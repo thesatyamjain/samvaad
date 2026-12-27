@@ -30,7 +30,6 @@ import {
 } from "@/lib/presets";
 import type { DialogueTurn, PrismEvaluation } from "@/lib/sarvam";
 import { mergeWavBase64Clips } from "@/lib/audio";
-import { TextLoader } from "@/components/ui/text-loader";
 import { VoiceAssistantWidget } from "@/components/ui/voice-assistant-widget";
 import SamvaadMascots from "@/components/SamvaadMascots";
 
@@ -981,7 +980,7 @@ export default function SamvaadStudio() {
                       type="button"
                       onClick={() => docInputRef.current?.click()}
                       disabled={isParsingDoc}
-                      className="min-h-[32px] px-2.5 py-1 rounded-[var(--radius-part)] text-xs font-medium border border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--metal-hi)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="min-h-[32px] px-2.5 py-1 rounded-[var(--radius-part)] text-xs font-medium border border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-muted)] hover:text-[var(--color-ink)] hover:border-[var(--metal-hi)] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
                     >
                       {isParsingDoc ? (
                         <>
@@ -1232,10 +1231,15 @@ export default function SamvaadStudio() {
                 type="button"
                 onClick={handleGenerateScript}
                 disabled={isGeneratingScript || !topic.trim()}
-                className="w-full ribbon-btn ribbon-btn--primary min-h-[52px] inline-flex items-center justify-center gap-2 whitespace-nowrap disabled:opacity-50 cursor-pointer"
+                className={`w-full ribbon-btn ribbon-btn--primary min-h-[52px] inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer ${
+                  isGeneratingScript ? "opacity-90 cursor-wait" : "disabled:opacity-50"
+                }`}
               >
                 {isGeneratingScript ? (
-                  <TextLoader text="Writing podcast…" variant="sunset" textColor="#FFFFFF" />
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                    <span>Writing podcast…</span>
+                  </>
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4" strokeWidth={1.75} />

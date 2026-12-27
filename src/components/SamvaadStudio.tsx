@@ -1316,6 +1316,12 @@ export default function SamvaadStudio() {
                     ? `${dialogue[activePlayIndex]?.emotion ?? ""} ${dialogue[activePlayIndex]?.text ?? ""}`
                     : undefined
                 }
+                onTapHost={(speaker) => {
+                  const idx = dialogue.findIndex((t) => t.speaker === speaker);
+                  if (idx !== -1 && activePlayIndex === null) {
+                    void handlePlaySingle(idx);
+                  }
+                }}
               />
 
               {/* 10-Language Sarvam Translate Bar */}

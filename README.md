@@ -4,7 +4,7 @@
 
 [![Live App](https://img.shields.io/badge/Live%20App-samvaad.satyamjain.workers.dev-orange)](https://samvaad.satyamjain.workers.dev)
 [![Demo](https://img.shields.io/badge/60s%20Demo-%2Fdemo-blue)](https://samvaad.satyamjain.workers.dev/demo)
-[![Sarvam AI](https://img.shields.io/badge/Powered%20by-7%20Sarvam%20AI%20Products-green)](https://docs.sarvam.ai)
+[![Sarvam AI](https://img.shields.io/badge/Powered%20by-9%20Sarvam%20AI%20Products-green)](https://docs.sarvam.ai)
 
 **Samvaad** (*dialogue / conversation*) turns any spoken prompt, written topic, PDF, scan, or study notes into an expressive **two-host Indian-language audio conversation**, evaluates the script with calibrated AI scoring, translates episodes across **11 Indian languages** in one click, and exports stitched `.wav` audio — paired with a side-by-side **Voice Lab** built on **Sarvam's latest TTS model**.
 
@@ -35,7 +35,7 @@ flowchart LR
 
 ---
 
-## 7 Sarvam AI Products Used
+## 9 Sarvam AI Products Used
 
 | # | Product | Endpoint / Model | Role in Samvaad |
 | :---: | :--- | :--- | :--- |

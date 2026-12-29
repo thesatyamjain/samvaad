@@ -63,3 +63,58 @@ export function mergeWavBase64Clips(clips: string[]): Blob {
 
   return new Blob([out], { type: "audio/wav" });
 }
+
+/**
+ * Parses a base64-encoded RIFF/WAVE file and returns its duration in seconds.
+ * Returns 0 safely on malformed or non-WAV input.
+ */
+export function getWavDurationSeconds(audioBase64: string): number {
+  if (!audioBase64) return 0;
+  try {
+    const binary = atob(audioBase64);
+    const len = binary.length;
+    if (len < 44) return 0;
+
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+
+    const riff = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+    const wave = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+    if (riff !== "RIFF" || wave !== "WAVE") return 0;
+
+    const view = new DataView(bytes.buffer);
+    let byteRate = 0;
+    let dataSize = 0;
+    let offset = 12;
+
+    while (offset + 8 <= len) {
+      const id = String.fromCharCode(
+        bytes[offset],
+        bytes[offset + 1],
+        bytes[offset + 2],
+        bytes[offset + 3]
+      );
+      const chunkSize = view.getUint32(offset + 4, true);
+
+      if (id === "fmt " && offset + 20 <= len) {
+        byteRate = view.getUint32(offset + 16, true);
+      } else if (id === "data") {
+        dataSize = Math.min(chunkSize, Math.max(0, len - (offset + 8)));
+        break;
+      }
+
+      const paddedSize = chunkSize + (chunkSize % 2);
+      if (paddedSize <= 0 && id !== "data") break;
+      offset += 8 + paddedSize;
+    }
+
+    if (byteRate <= 0 || dataSize <= 0) return 0;
+    const seconds = dataSize / byteRate;
+    return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+  } catch {
+    return 0;
+  }
+}
+

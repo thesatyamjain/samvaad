@@ -113,3 +113,44 @@ export const STORY_PRESETS: StoryPreset[] = [
       "The inspiring story of how Indian space scientists built world-class lunar and solar missions on a fraction of global budgets through clever engineering.",
   },
 ];
+
+export interface LabStressPreset {
+  id: string;
+  label: string;
+  languageCode: string;
+  text: string;
+}
+
+export const LAB_STRESS_PRESETS: LabStressPreset[] = [
+  {
+    id: "hinglish-codemix",
+    label: "Hinglish Code-Mix",
+    languageCode: "hi-IN",
+    text: "Yaar, kal subah 9:30 AM ko Bengaluru airport se flight hai, par traffic aur Metro schedule dekh kar lagta hai cab 7 baje book karni padegi!",
+  },
+  {
+    id: "currency-acronyms",
+    label: "Currency & Acronyms",
+    languageCode: "en-IN",
+    text: "Under RBI and NPCI guidelines, UPI Lite transactions up to ₹1,000 settle instantly, while ISRO's ₹615 crore Chandrayaan-3 budget amazed global analysts.",
+  },
+  {
+    id: "emotion-prosody",
+    label: "Emotion & Prosody",
+    languageCode: "hi-IN",
+    text: "<whisper>Kya tumne woh aawaz suni? <fear>Kamre ke bahar koi khada hai... <happy>[LAUGH] Arre, woh toh bas hamara delivery wala bhaiya hai!",
+  },
+  {
+    id: "tamil-acronyms",
+    label: "Tamil + Acronyms",
+    languageCode: "ta-IN",
+    text: "சென்னை IIT மற்றும் ISRO இணைந்து ₹250 கோடி மதிப்பிலான AI மற்றும் 5G செயற்கைக்கோள் திட்டத்தை இன்று தொடங்கியுள்ளன.",
+  },
+  {
+    id: "marathi-twister",
+    label: "Marathi Tongue-Twister",
+    languageCode: "mr-IN",
+    text: "काकांनी काकींच्या कपाटातून कच्च्या कैऱ्या काढल्या आणि ₹50 किलो दराने कोकणातून आणलेला आंबा सर्वांना वाटला.",
+  },
+];
+

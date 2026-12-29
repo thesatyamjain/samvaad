@@ -49,7 +49,7 @@ export default function DemoPage() {
               Samvaad — 60-Second Demo
             </h1>
             <p className="text-xs text-[var(--color-muted)] mt-0.5">
-              Beta Testers Track · 10 Sarvam AI Products · 11 Indian Languages
+              Beta Testers Track · 9 Sarvam AI Products · 11 Indian Languages
             </p>
           </div>
 

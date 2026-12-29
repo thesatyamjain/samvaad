@@ -19,6 +19,7 @@ import {
   Mic,
   Download,
   FileUp,
+  ShieldCheck,
 } from "lucide-react";
 import {
   LANGUAGES,
@@ -26,10 +27,11 @@ import {
   STORY_PRESETS,
   EXPRESSIVE_TAGS,
   SCRIPT_MODELS,
+  LAB_STRESS_PRESETS,
   type StoryPreset,
 } from "@/lib/presets";
 import type { DialogueTurn, PrismEvaluation } from "@/lib/sarvam";
-import { mergeWavBase64Clips } from "@/lib/audio";
+import { mergeWavBase64Clips, getWavDurationSeconds } from "@/lib/audio";
 import { VoiceAssistantWidget } from "@/components/ui/voice-assistant-widget";
 import SamvaadMascots from "@/components/SamvaadMascots";
 
@@ -37,6 +39,21 @@ interface AudioTurn extends DialogueTurn {
   audioBase64?: string;
   modelUsed?: string;
 }
+
+interface LabTakeMeta {
+  requestId?: string;
+  warnings?: string[] | null;
+  latencyMs?: number;
+  durationSec?: number;
+}
+
+interface LabVerification {
+  transcript: string;
+  matchPct: number;
+  status: "Pass" | "Warn" | "Review";
+}
+
+const nowMs = () => performance.now();
 
 interface SelectOption {
   value: string;
@@ -203,10 +220,7 @@ export default function SamvaadStudio() {
   const [labPace, setLabPace] = useState(1.0);
   const [labPitch, setLabPitch] = useState(0.0);
   const [labAudio, setLabAudio] = useState<string | null>(null);
-  const [labMeta, setLabMeta] = useState<{
-    requestId?: string;
-    warnings?: string[] | null;
-  } | null>(null);
+  const [labMeta, setLabMeta] = useState<LabTakeMeta | null>(null);
   const [isLabLoading, setIsLabLoading] = useState(false);
   const [betaNotes, setBetaNotes] = useState("");
   const [copiedNotes, setCopiedNotes] = useState(false);
@@ -218,7 +232,13 @@ export default function SamvaadStudio() {
   const [isFetchingUrl, setIsFetchingUrl] = useState(false);
   const [labSpeakerB, setLabSpeakerB] = useState("mohit_hi_conversational");
   const [labAudioB, setLabAudioB] = useState<string | null>(null);
+  const [labMetaB, setLabMetaB] = useState<LabTakeMeta | null>(null);
   const [isLabBLoading, setIsLabBLoading] = useState(false);
+  const [labVerifyA, setLabVerifyA] = useState<LabVerification | null>(null);
+  const [labVerifyB, setLabVerifyB] = useState<LabVerification | null>(null);
+  const [isVerifyingA, setIsVerifyingA] = useState(false);
+  const [isVerifyingB, setIsVerifyingB] = useState(false);
+  const [abVote, setAbVote] = useState<"A" | "B" | "Tie" | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [cloneClip, setCloneClip] = useState<Blob | null>(null);
@@ -318,8 +338,7 @@ export default function SamvaadStudio() {
     }
   };
 
-  const handleSelectLanguage = (code: string) => {
-    setLanguageCode(code);
+  const getDefaultSpeakersForLanguage = (code: string): [string, string] => {
     const pairs: Record<string, [string, string]> = {
       "hi-IN": ["mohit_hi_conversational", "ritu_hi_conversation"],
       "en-IN": ["dev_en_conversational", "aparna_en_companion"],
@@ -330,7 +349,12 @@ export default function SamvaadStudio() {
       "pa-IN": ["harpreet_pa_narration", "ritu_hi_conversation"],
       "bn-IN": ["bimal_bn_suspense", "aparna_en_companion"],
     };
-    const [a, b] = pairs[code] ?? ["shubh_enhi_companion", "aparna_en_companion"];
+    return pairs[code] ?? ["shubh_enhi_companion", "aparna_en_companion"];
+  };
+
+  const handleSelectLanguage = (code: string) => {
+    setLanguageCode(code);
+    const [a, b] = getDefaultSpeakersForLanguage(code);
     setHostASpeaker(a);
     setHostBSpeaker(b);
   };
@@ -390,7 +414,7 @@ export default function SamvaadStudio() {
 
   const handleTranslateDialogue = async (targetCode: string) => {
     if (!dialogue.length) {
-      setLanguageCode(targetCode);
+      handleSelectLanguage(targetCode);
       return;
     }
     stopPlayback();
@@ -412,7 +436,10 @@ export default function SamvaadStudio() {
       };
       if (!res.ok) throw new Error(data.error || "Translation failed");
 
+      const [nextA, nextB] = getDefaultSpeakersForLanguage(targetCode);
       setLanguageCode(targetCode);
+      setHostASpeaker(nextA);
+      setHostBSpeaker(nextB);
       setDialogue((prev) =>
         prev.map((turn, i) => ({
           ...turn,
@@ -764,8 +791,11 @@ export default function SamvaadStudio() {
     stopPlayback();
     setError(null);
     setLabMeta(null);
+    setLabVerifyA(null);
+    setAbVote(null);
     setIsLabLoading(true);
     try {
+      const t0 = nowMs();
       const res = await fetch("/api/synthesize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -778,18 +808,22 @@ export default function SamvaadStudio() {
         }),
       });
       const data = await safeJson(res);
+      const latencyMs = Math.round(nowMs() - t0);
       if (!res.ok) throw new Error(data.error || "TTS synthesis failed");
       if (data.modelUsed) {
-      setTtsModelBadge(
-        String(data.modelUsed).includes("v4")
-          ? "Sarvam's latest TTS model"
-          : data.modelUsed
-      );
-    }
+        setTtsModelBadge(
+          String(data.modelUsed).includes("v4")
+            ? "Sarvam's latest TTS model"
+            : data.modelUsed
+        );
+      }
+      const durationSec = getWavDurationSeconds(data.audioBase64);
       setLabAudio(data.audioBase64);
       setLabMeta({
         requestId: data.requestId,
         warnings: data.warnings,
+        latencyMs,
+        durationSec,
       });
       setIsLabLoading(false);
       void playBase64(data.audioBase64).catch(() => {});
@@ -859,8 +893,12 @@ export default function SamvaadStudio() {
   const handleLabTestB = async () => {
     stopPlayback();
     setError(null);
+    setLabMetaB(null);
+    setLabVerifyB(null);
+    setAbVote(null);
     setIsLabBLoading(true);
     try {
+      const t0 = nowMs();
       const res = await fetch("/api/synthesize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -873,8 +911,23 @@ export default function SamvaadStudio() {
         }),
       });
       const data = await safeJson(res);
+      const latencyMs = Math.round(nowMs() - t0);
       if (!res.ok) throw new Error(data.error || "TTS B synthesis failed");
+      if (data.modelUsed) {
+        setTtsModelBadge(
+          String(data.modelUsed).includes("v4")
+            ? "Sarvam's latest TTS model"
+            : data.modelUsed
+        );
+      }
+      const durationSec = getWavDurationSeconds(data.audioBase64);
       setLabAudioB(data.audioBase64);
+      setLabMetaB({
+        requestId: data.requestId,
+        warnings: data.warnings,
+        latencyMs,
+        durationSec,
+      });
       setIsLabBLoading(false);
       void playBase64(data.audioBase64).catch(() => {});
     } catch (err) {
@@ -884,17 +937,124 @@ export default function SamvaadStudio() {
     }
   };
 
+  const verifyLabAudio = async (side: "A" | "B") => {
+    const audioBase64 = side === "A" ? labAudio : labAudioB;
+    if (!audioBase64) return;
+    setError(null);
+    if (side === "A") setIsVerifyingA(true);
+    else setIsVerifyingB(true);
+
+    try {
+      const binary = atob(audioBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const wavBlob = new Blob([bytes], { type: "audio/wav" });
+      const form = new FormData();
+      form.append("file", wavBlob, `take-${side.toLowerCase()}.wav`);
+      form.append("languageCode", labLang);
+
+      const res = await fetch("/api/transcribe", {
+        method: "POST",
+        body: form,
+      });
+      const data = await safeJson(res);
+      if (!res.ok) throw new Error(data.error || "STT verification failed");
+
+      const transcript = String(data.transcript || "").trim();
+      const tokenize = (input: string) =>
+        input
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}\s]/gu, " ")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+
+      const expectedClean = labText.replace(/<[^>]+>|\[[^\]]+\]/g, " ");
+      const expectedWords = tokenize(expectedClean);
+      const actualCounts = new Map<string, number>();
+      for (const word of tokenize(transcript)) {
+        actualCounts.set(word, (actualCounts.get(word) ?? 0) + 1);
+      }
+
+      let matched = 0;
+      for (const word of expectedWords) {
+        const count = actualCounts.get(word) ?? 0;
+        if (count > 0) {
+          matched += 1;
+          actualCounts.set(word, count - 1);
+        }
+      }
+
+      const matchPct = expectedWords.length
+        ? Math.min(100, Math.round((matched / expectedWords.length) * 100))
+        : 0;
+      const status: LabVerification["status"] =
+        matchPct >= 80 ? "Pass" : matchPct >= 50 ? "Warn" : "Review";
+
+      const result: LabVerification = { transcript, matchPct, status };
+      if (side === "A") setLabVerifyA(result);
+      else setLabVerifyB(result);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "STT verification failed"
+      );
+    } finally {
+      if (side === "A") setIsVerifyingA(false);
+      else setIsVerifyingB(false);
+    }
+  };
+
+  const buildBetaReportMarkdown = () => {
+    const pitchLabel =
+      labPitch >= 0 ? `+${labPitch.toFixed(2)}` : labPitch.toFixed(2);
+    const formatTakeSection = (
+      label: string,
+      speakerId: string,
+      meta: LabTakeMeta | null,
+      verify: LabVerification | null
+    ) => {
+      if (!meta && !verify) return null;
+      const lines = [`### ${label} (\`${speakerId}\`)`];
+      if (meta?.latencyMs !== undefined) {
+        lines.push(`- **Latency:** ${meta.latencyMs} ms`);
+      }
+      if (meta?.durationSec !== undefined && meta.durationSec > 0) {
+        lines.push(`- **WAV Duration:** ${meta.durationSec.toFixed(2)} s`);
+      }
+      if (meta?.requestId) {
+        lines.push(`- **request_id:** \`${meta.requestId}\``);
+      }
+      if (meta?.warnings?.length) {
+        lines.push(`- **Warnings:** ${meta.warnings.join(", ")}`);
+      }
+      if (verify) {
+        lines.push(
+          `- **Saaras STT Verification:** ${verify.status} (${verify.matchPct}% word match)`
+        );
+        lines.push(`- **STT Transcript:** ${verify.transcript || "_empty_"}`);
+      }
+      return lines.join("\n");
+    };
+
+    const sections = [
+      `# Samvaad Beta Voice Report (${ttsModelBadge})`,
+      `- **Language:** \`${labLang}\``,
+      `- **Take A Speaker:** \`${labSpeaker}\` | **Take B Speaker:** \`${labSpeakerB}\``,
+      `- **Controls:** Pace \`${labPace.toFixed(2)}x\` | Pitch \`${pitchLabel}\``,
+      abVote ? `- **A/B Preference Vote:** ${abVote}` : null,
+      `\n### Test Utterance\n> ${labText.trim()}`,
+      formatTakeSection("Take A", labSpeaker, labMeta, labVerifyA),
+      formatTakeSection("Take B", labSpeakerB, labMetaB, labVerifyB),
+      betaNotes.trim() ? `\n### Tester Notes\n${betaNotes.trim()}` : null,
+    ];
+
+    return sections.filter(Boolean).join("\n\n");
+  };
+
   const handleCopyNotes = async () => {
-    const report = [
-      `Samvaad Beta Voice Report (${ttsModelBadge})`,
-      `Language: ${labLang} | Take A: ${labSpeaker} | Take B: ${labSpeakerB}`,
-      `Pace: ${labPace.toFixed(2)}x | Pitch: ${labPitch >= 0 ? `+${labPitch.toFixed(2)}` : labPitch.toFixed(2)}`,
-      labMeta?.requestId ? `request_id: ${labMeta.requestId}` : null,
-      labMeta?.warnings?.length ? `warnings: ${labMeta.warnings.join(", ")}` : null,
-      betaNotes.trim() ? `\nNotes:\n${betaNotes.trim()}` : null,
-    ]
-      .filter(Boolean)
-      .join("\n");
+    const report = buildBetaReportMarkdown();
     try {
       await navigator.clipboard.writeText(report);
       setCopiedNotes(true);
@@ -902,6 +1062,19 @@ export default function SamvaadStudio() {
     } catch {
       setError("Could not copy report to clipboard");
     }
+  };
+
+  const handleDownloadNotes = () => {
+    const report = buildBetaReportMarkdown();
+    const blob = new Blob([report], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `samvaad-beta-report-${labLang}.md`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   };
 
   const handleCloneRecordToggle = async () => {
@@ -1887,6 +2060,33 @@ export default function SamvaadStudio() {
               </div>
 
               <div>
+                <div className="mb-3">
+                  <span className="block text-[11px] font-mono-tech uppercase tracking-[0.06em] text-[var(--color-muted)] mb-1.5">
+                    1-Click Edge-Case Suite
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {LAB_STRESS_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => {
+                          setLabText(preset.text);
+                          setLabLang(preset.languageCode);
+                          setLabAudio(null);
+                          setLabAudioB(null);
+                          setLabMeta(null);
+                          setLabMetaB(null);
+                          setLabVerifyA(null);
+                          setLabVerifyB(null);
+                          setAbVote(null);
+                        }}
+                        className="text-[11px] font-medium px-2.5 py-1 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] hover:border-[var(--color-accent)] text-[var(--color-ink-2)] cursor-pointer transition-[border-color] duration-[var(--dur-micro)]"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="flex items-baseline justify-between mb-2">
                   <label
                     htmlFor="lab-text"
@@ -2034,18 +2234,22 @@ export default function SamvaadStudio() {
                   )}
                 </button>
 
-                <select
-                  aria-label="Compare Voice B"
-                  value={labSpeakerB}
-                  onChange={(e) => setLabSpeakerB(e.target.value)}
-                  className="min-h-[48px] ribbon-well px-3 py-2 text-xs text-[var(--color-ink)] cursor-pointer"
-                >
-                  {SPEAKERS.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      vs {s.name} ({s.role})
-                    </option>
-                  ))}
-                </select>
+                <div className="min-w-[200px] flex-1 sm:flex-initial">
+                  <span id="lab-speaker-b-label" className="sr-only">
+                    Compare Voice B
+                  </span>
+                  <RibbonSelect
+                    id="lab-speaker-b"
+                    labelId="lab-speaker-b-label"
+                    value={labSpeakerB}
+                    onChange={setLabSpeakerB}
+                    options={SPEAKERS.map((s) => ({
+                      value: s.id,
+                      label: `vs ${s.name}`,
+                      hint: s.role,
+                    }))}
+                  />
+                </div>
 
                 <button
                   type="button"
@@ -2068,40 +2272,177 @@ export default function SamvaadStudio() {
               </div>
 
               {(labAudio || labAudioB) && (
-                <div className="pt-4 border-t border-[var(--color-rule)] space-y-3">
+                <div className="pt-4 border-t border-[var(--color-rule)] space-y-4">
                   {labAudio && (
-                    <div className="space-y-1.5">
-                      <span className="text-[11px] font-mono-tech text-[var(--color-muted)]">
-                        Take A ({labSpeaker})
-                      </span>
+                    <div className="p-3 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-tech text-[var(--color-muted)]">
+                          <span className="text-[var(--color-ink)] font-medium">
+                            Take A ({labSpeaker})
+                          </span>
+                          {labMeta?.latencyMs !== undefined && (
+                            <span>{labMeta.latencyMs}ms</span>
+                          )}
+                          {labMeta?.durationSec !== undefined && labMeta.durationSec > 0 && (
+                            <span>{labMeta.durationSec.toFixed(2)}s WAV</span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => verifyLabAudio("A")}
+                          disabled={isVerifyingA}
+                          className="min-h-[30px] px-2.5 py-1 text-[11px] font-mono-tech rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] hover:border-[var(--color-accent)] text-[var(--color-ink-2)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          {isVerifyingA ? (
+                            <>
+                              <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.75} />
+                              Verifying…
+                            </>
+                          ) : (
+                            <>
+                              <ShieldCheck className="h-3 w-3 text-[var(--color-accent)]" strokeWidth={1.75} />
+                              Verify STT
+                            </>
+                          )}
+                        </button>
+                      </div>
                       <audio
                         controls
                         src={`data:audio/wav;base64,${labAudio}`}
                         className="w-full"
                       />
+                      {labMeta?.requestId && (
+                        <p className="text-[11px] font-mono-tech text-[var(--color-muted)]">
+                          request_id: {labMeta.requestId}
+                        </p>
+                      )}
+                      {labMeta?.warnings && labMeta.warnings.length > 0 && (
+                        <p className="text-xs text-[var(--color-accent)]">
+                          Warnings: {labMeta.warnings.join(" · ")}
+                        </p>
+                      )}
+                      {labVerifyA && (
+                        <div className="pt-2 border-t border-[var(--color-rule)] space-y-1 text-xs">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded-[var(--radius-pill)] border ${
+                                labVerifyA.status === "Pass"
+                                  ? "border-[var(--color-success)] text-[var(--color-success)]"
+                                  : labVerifyA.status === "Warn"
+                                    ? "border-[var(--color-accent)] text-[var(--color-accent)]"
+                                    : "border-[var(--color-danger)] text-[var(--color-danger)]"
+                              }`}
+                            >
+                              {labVerifyA.status}
+                            </span>
+                            <span className="font-mono-tech text-[11px] text-[var(--color-ink-2)]">
+                              {labVerifyA.matchPct}% word match (Saaras v3)
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[var(--color-muted)]">
+                            STT: &ldquo;{labVerifyA.transcript || "empty"}&rdquo;
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
+
                   {labAudioB && (
-                    <div className="space-y-1.5">
-                      <span className="text-[11px] font-mono-tech text-[var(--color-muted)]">
-                        Take B ({labSpeakerB})
-                      </span>
+                    <div className="p-3 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-tech text-[var(--color-muted)]">
+                          <span className="text-[var(--color-ink)] font-medium">
+                            Take B ({labSpeakerB})
+                          </span>
+                          {labMetaB?.latencyMs !== undefined && (
+                            <span>{labMetaB.latencyMs}ms</span>
+                          )}
+                          {labMetaB?.durationSec !== undefined && labMetaB.durationSec > 0 && (
+                            <span>{labMetaB.durationSec.toFixed(2)}s WAV</span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => verifyLabAudio("B")}
+                          disabled={isVerifyingB}
+                          className="min-h-[30px] px-2.5 py-1 text-[11px] font-mono-tech rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] hover:border-[var(--color-accent)] text-[var(--color-ink-2)] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          {isVerifyingB ? (
+                            <>
+                              <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.75} />
+                              Verifying…
+                            </>
+                          ) : (
+                            <>
+                              <ShieldCheck className="h-3 w-3 text-[var(--color-accent)]" strokeWidth={1.75} />
+                              Verify STT
+                            </>
+                          )}
+                        </button>
+                      </div>
                       <audio
                         controls
                         src={`data:audio/wav;base64,${labAudioB}`}
                         className="w-full"
                       />
+                      {labMetaB?.requestId && (
+                        <p className="text-[11px] font-mono-tech text-[var(--color-muted)]">
+                          request_id: {labMetaB.requestId}
+                        </p>
+                      )}
+                      {labMetaB?.warnings && labMetaB.warnings.length > 0 && (
+                        <p className="text-xs text-[var(--color-accent)]">
+                          Warnings: {labMetaB.warnings.join(" · ")}
+                        </p>
+                      )}
+                      {labVerifyB && (
+                        <div className="pt-2 border-t border-[var(--color-rule)] space-y-1 text-xs">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`text-[10px] font-mono-tech uppercase px-2 py-0.5 rounded-[var(--radius-pill)] border ${
+                                labVerifyB.status === "Pass"
+                                  ? "border-[var(--color-success)] text-[var(--color-success)]"
+                                  : labVerifyB.status === "Warn"
+                                    ? "border-[var(--color-accent)] text-[var(--color-accent)]"
+                                    : "border-[var(--color-danger)] text-[var(--color-danger)]"
+                              }`}
+                            >
+                              {labVerifyB.status}
+                            </span>
+                            <span className="font-mono-tech text-[11px] text-[var(--color-ink-2)]">
+                              {labVerifyB.matchPct}% word match (Saaras v3)
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-[var(--color-muted)]">
+                            STT: &ldquo;{labVerifyB.transcript || "empty"}&rdquo;
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
-                  {labMeta?.requestId && (
-                    <p className="text-[11px] font-mono-tech text-[var(--color-muted)]">
-                      request_id: {labMeta.requestId}
-                    </p>
-                  )}
-                  {labMeta?.warnings && labMeta.warnings.length > 0 && (
-                    <p className="text-xs text-[var(--color-accent)]">
-                      Warnings: {labMeta.warnings.join(" · ")}
-                    </p>
+
+                  {labAudio && labAudioB && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <span className="text-xs text-[var(--color-muted)]">
+                        A/B Preference Vote:
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {(["A", "Tie", "B"] as const).map((choice) => (
+                          <button
+                            key={choice}
+                            type="button"
+                            onClick={() => setAbVote(choice)}
+                            className={`min-h-[32px] px-3 py-1 text-xs font-mono-tech rounded-[var(--radius-part)] border cursor-pointer transition-colors ${
+                              abVote === choice
+                                ? "border-[var(--color-accent)] bg-[var(--color-accent-soft)] text-[var(--color-ink)] font-medium"
+                                : "border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                            }`}
+                          >
+                            {choice === "Tie" ? "Tie" : `Prefer ${choice}`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   )}
                 </div>
               )}
@@ -2213,27 +2554,37 @@ export default function SamvaadStudio() {
                 aria-label="Beta tester feedback notes"
                 className="ribbon-panel p-4 sm:p-6 space-y-4"
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-display text-[var(--text-lg)] text-[var(--color-ink)]">
                     Notes on the voices
                   </h3>
-                  <button
-                    type="button"
-                    onClick={handleCopyNotes}
-                    className="min-h-[36px] px-2.5 text-xs text-[var(--color-muted)] hover:text-[var(--color-ink)] inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {copiedNotes ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-[var(--color-success)]" strokeWidth={1.75} />
-                        Copied
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Copy report
-                      </>
-                    )}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleCopyNotes}
+                      className="min-h-[36px] px-2.5 text-xs text-[var(--color-muted)] hover:text-[var(--color-ink)] inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {copiedNotes ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[var(--color-success)]" strokeWidth={1.75} />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          Copy report
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDownloadNotes}
+                      className="min-h-[36px] px-2.5 text-xs rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] text-[var(--color-ink-2)] hover:border-[var(--color-accent)] inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      Download .md
+                    </button>
+                  </div>
                 </div>
                 <p className="text-xs text-[var(--color-muted)] leading-relaxed">
                   Jot down voice naturalness, code-mixing accuracy, or pronunciation observations

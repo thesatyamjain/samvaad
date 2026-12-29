@@ -247,6 +247,37 @@ export default function SamvaadStudio() {
     if (tab === "voicelab" || tab === "studio") {
       queueMicrotask(() => setActiveTab(tab));
     }
+
+    const sharedUrl = params.get("url")?.trim();
+    const sharedText = params.get("text")?.trim();
+    const urlFromText = sharedText?.match(/https?:\/\/\S+/)?.[0];
+    const targetUrl = sharedUrl || urlFromText;
+
+    if (targetUrl) {
+      queueMicrotask(() => {
+        setArticleUrl(targetUrl);
+        setIsFetchingUrl(true);
+        fetch("/api/fetch-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: targetUrl }),
+        })
+          .then((r) =>
+            (r.json() as Promise<{ text?: string }>).then((d) => ({
+              ok: r.ok,
+              d,
+            }))
+          )
+          .then(({ ok, d }) => {
+            if (ok && d.text) setTopic(String(d.text));
+          })
+          .catch(() => {})
+          .finally(() => setIsFetchingUrl(false));
+      });
+    } else if (sharedText) {
+      queueMicrotask(() => setTopic(sharedText.slice(0, 4000)));
+    }
+
     return () => {
       stopFlagRef.current = true;
       audioRef.current?.pause();
@@ -837,13 +868,22 @@ export default function SamvaadStudio() {
   };
 
   const handleCopyNotes = async () => {
-    if (!betaNotes.trim()) return;
+    const report = [
+      `Samvaad Beta Voice Report (${ttsModelBadge})`,
+      `Language: ${labLang} | Take A: ${labSpeaker} | Take B: ${labSpeakerB}`,
+      `Pace: ${labPace.toFixed(2)}x | Pitch: ${labPitch >= 0 ? `+${labPitch.toFixed(2)}` : labPitch.toFixed(2)}`,
+      labMeta?.requestId ? `request_id: ${labMeta.requestId}` : null,
+      labMeta?.warnings?.length ? `warnings: ${labMeta.warnings.join(", ")}` : null,
+      betaNotes.trim() ? `\nNotes:\n${betaNotes.trim()}` : null,
+    ]
+      .filter(Boolean)
+      .join("\n");
     try {
-      await navigator.clipboard.writeText(betaNotes);
+      await navigator.clipboard.writeText(report);
       setCopiedNotes(true);
       window.setTimeout(() => setCopiedNotes(false), 1800);
     } catch {
-      setError("Could not copy notes to clipboard");
+      setError("Could not copy report to clipboard");
     }
   };
 
@@ -2163,8 +2203,7 @@ export default function SamvaadStudio() {
                   <button
                     type="button"
                     onClick={handleCopyNotes}
-                    disabled={!betaNotes.trim()}
-                    className="min-h-[36px] px-2.5 text-xs text-[var(--color-muted)] hover:text-[var(--color-ink)] inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                    className="min-h-[36px] px-2.5 text-xs text-[var(--color-muted)] hover:text-[var(--color-ink)] inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     {copiedNotes ? (
                       <>
@@ -2174,7 +2213,7 @@ export default function SamvaadStudio() {
                     ) : (
                       <>
                         <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        Copy notes
+                        Copy report
                       </>
                     )}
                   </button>

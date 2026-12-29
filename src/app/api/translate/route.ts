@@ -3,7 +3,7 @@ import { translateText } from "@/lib/sarvam";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
-  const limited = enforceRateLimit(req, "translate", 30);
+  const limited = await enforceRateLimit(req, "translate", 30);
   if (limited) return limited;
   try {
     const body = (await req.json()) as Record<string, unknown>;

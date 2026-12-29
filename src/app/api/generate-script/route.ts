@@ -4,7 +4,7 @@ import { LANGUAGES } from "@/lib/presets";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
-  const limited = enforceRateLimit(req, "generate-script", 12);
+  const limited = await enforceRateLimit(req, "generate-script", 12);
   if (limited) return limited;
   try {
     const body = (await req.json()) as Record<string, unknown>;

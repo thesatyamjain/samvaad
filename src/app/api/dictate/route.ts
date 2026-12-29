@@ -3,7 +3,7 @@ import { dictateAudio } from "@/lib/sarvam";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
-  const limited = enforceRateLimit(req, "dictate", 25);
+  const limited = await enforceRateLimit(req, "dictate", 25);
   if (limited) return limited;
   try {
     const formData = await req.formData();

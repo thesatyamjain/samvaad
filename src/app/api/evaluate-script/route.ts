@@ -3,7 +3,7 @@ import { evaluateScriptWithPrism } from "@/lib/sarvam";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
-  const limited = enforceRateLimit(req, "evaluate-script", 25);
+  const limited = await enforceRateLimit(req, "evaluate-script", 25);
   if (limited) return limited;
   try {
     const body = (await req.json()) as {

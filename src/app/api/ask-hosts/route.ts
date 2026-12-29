@@ -3,7 +3,7 @@ import { answerHostQuestion, type DialogueTurn } from "@/lib/sarvam";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
-  const limited = enforceRateLimit(req, "ask-hosts", 20);
+  const limited = await enforceRateLimit(req, "ask-hosts", 20);
   if (limited) return limited;
   try {
     const body = (await req.json()) as {

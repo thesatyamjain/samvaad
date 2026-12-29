@@ -49,7 +49,7 @@ export default function DemoPage() {
               Samvaad — 60-Second Demo
             </h1>
             <p className="text-xs text-[var(--color-muted)] mt-0.5">
-              Beta Testers Track · 7 Sarvam AI Products · 11 Indian Languages
+              Beta Testers Track · 10 Sarvam AI Products · 11 Indian Languages
             </p>
           </div>
 
@@ -58,7 +58,8 @@ export default function DemoPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-muted)] pt-1">
             <span>
               Built with Sarvam 105B, Token Factory, Sarvam Prism, Saaras v3,
-              Document AI, Sarvam Translate, and Sarvam&apos;s latest TTS model.
+              Sarvam Dictate, Document AI, Sarvam Translate, Instant Voice Cloning,
+              and Sarvam&apos;s latest TTS model.
             </span>
             <a
               href="https://github.com/thesatyamjain/samvaad"

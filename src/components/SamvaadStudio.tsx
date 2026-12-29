@@ -318,6 +318,23 @@ export default function SamvaadStudio() {
     }
   };
 
+  const handleSelectLanguage = (code: string) => {
+    setLanguageCode(code);
+    const pairs: Record<string, [string, string]> = {
+      "hi-IN": ["mohit_hi_conversational", "ritu_hi_conversation"],
+      "en-IN": ["dev_en_conversational", "aparna_en_companion"],
+      "ta-IN": ["gokul_ta_narration", "aparna_en_companion"],
+      "te-IN": ["kavitha_te_narration", "dev_en_conversational"],
+      "mr-IN": ["mrunal_mr_narration", "ritu_hi_conversation"],
+      "kn-IN": ["suchitra_kn_narration", "dev_en_conversational"],
+      "pa-IN": ["harpreet_pa_narration", "ritu_hi_conversation"],
+      "bn-IN": ["bimal_bn_suspense", "aparna_en_companion"],
+    };
+    const [a, b] = pairs[code] ?? ["shubh_enhi_companion", "aparna_en_companion"];
+    setHostASpeaker(a);
+    setHostBSpeaker(b);
+  };
+
   const evaluateWithPrism = async (turnsToEval: AudioTurn[]) => {
     if (!turnsToEval.length) return;
     setIsEvaluatingPrism(true);
@@ -1252,7 +1269,7 @@ export default function SamvaadStudio() {
                   id="studio-language"
                   labelId="studio-language-label"
                   value={languageCode}
-                  onChange={setLanguageCode}
+                  onChange={handleSelectLanguage}
                   options={LANGUAGES.map((l) => ({
                     value: l.code,
                     label: l.label,

@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { generatePodcastScript } from "@/lib/sarvam";
 import { LANGUAGES } from "@/lib/presets";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
+  const limited = enforceRateLimit(req, "generate-script", 12);
+  if (limited) return limited;
   try {
     const body = (await req.json()) as Record<string, unknown>;
     const topic = String(body.topic || "").trim();

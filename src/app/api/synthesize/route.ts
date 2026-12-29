@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { synthesizeSpeech } from "@/lib/sarvam";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
+  const limited = enforceRateLimit(req, "synthesize", 80);
+  if (limited) return limited;
   try {
     const body = (await req.json()) as Record<string, unknown>;
     const text = String(body.text || "").trim();

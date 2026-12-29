@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseDocumentWithVision } from "@/lib/sarvam";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
+  const limited = enforceRateLimit(req, "parse-document", 10);
+  if (limited) return limited;
   try {
     const formData = await req.formData();
     const file = formData.get("file");

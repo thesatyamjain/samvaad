@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { evaluateScriptWithPrism } from "@/lib/sarvam";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
+  const limited = enforceRateLimit(req, "evaluate-script", 25);
+  if (limited) return limited;
   try {
     const body = (await req.json()) as {
       dialogue?: Array<{ speakerName?: string; text?: string }>;

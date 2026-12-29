@@ -7,9 +7,9 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   try {
     const body = (await req.json()) as Record<string, unknown>;
-    const texts: string[] = Array.isArray(body.texts)
-      ? body.texts.map((t: unknown) => String(t ?? ""))
-      : [String(body.text ?? "")];
+    const texts: string[] = (Array.isArray(body.texts)
+      ? body.texts.slice(0, 12).map((t: unknown) => String(t ?? "").slice(0, 600))
+      : [String(body.text ?? "").slice(0, 600)]);
     const sourceLanguageCode = String(body.sourceLanguageCode || "auto");
     const targetLanguageCode = String(body.targetLanguageCode || "hi-IN");
 

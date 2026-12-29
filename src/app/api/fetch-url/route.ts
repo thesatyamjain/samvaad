@@ -1,4 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceRateLimit } from "@/lib/rate-limit";
+
+function isPrivateOrLocalHost(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    host === "localhost" ||
+    host === "0.0.0.0" ||
+    host === "::1" ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal")
+  ) {
+    return true;
+  }
+  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4) {
+    const [, a, b] = ipv4.map(Number);
+    if (
+      a === 10 ||
+      a === 127 ||
+      a === 0 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function decodeEntities(text: string): string {
   return text
@@ -48,6 +77,8 @@ function extractReadableText(html: string): { title: string; text: string } {
 }
 
 export async function POST(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "fetch-url", 20);
+  if (limited) return limited;
   try {
     const body = (await req.json()) as { url?: string };
     const rawUrl = String(body.url || "").trim();
@@ -72,6 +103,13 @@ export async function POST(req: NextRequest) {
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
       return NextResponse.json(
         { error: "Only http:// and https:// links are supported." },
+        { status: 400 }
+      );
+    }
+
+    if (isPrivateOrLocalHost(parsed.hostname)) {
+      return NextResponse.json(
+        { error: "Private or local URLs are not allowed." },
         { status: 400 }
       );
     }

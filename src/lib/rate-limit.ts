@@ -98,9 +98,31 @@ function limitResponse(message: string, maxRequests: number, retryAfterSec: numb
   );
 }
 
+function isCrossSiteOrForeignOrigin(req: NextRequest): boolean {
+  const secFetchSite = req.headers.get("sec-fetch-site");
+  if (secFetchSite === "cross-site") return true;
+
+  const origin = req.headers.get("origin");
+  if (origin) {
+    try {
+      const originHost = new URL(origin).host.toLowerCase();
+      const requestHost = (req.headers.get("host") || req.nextUrl.host || "").toLowerCase();
+      const allowed =
+        originHost === requestHost ||
+        originHost === "samvaad.satyamjain.workers.dev" ||
+        originHost.startsWith("localhost:") ||
+        originHost.startsWith("127.0.0.1:");
+      if (!allowed) return true;
+    } catch {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
- * 3-tier rate limiter (Burst/min + Hourly/IP + Global Daily Cap) backed by
- * Cloudflare Cache API + in-memory fallback so limits survive worker restarts.
+ * 3-tier rate limiter (Burst/min + Hourly/IP + Global Daily Cap) + Same-Origin guard
+ * backed by Cloudflare Cache API + in-memory fallback so limits survive worker restarts.
  */
 export async function enforceRateLimit(
   req: NextRequest,
@@ -108,6 +130,13 @@ export async function enforceRateLimit(
   maxPerHour: number,
   windowMs: number = 60 * 60 * 1000
 ): Promise<NextResponse | null> {
+  if (isCrossSiteOrForeignOrigin(req)) {
+    return NextResponse.json(
+      { error: "Cross-site API access is not permitted." },
+      { status: 403 }
+    );
+  }
+
   const now = Date.now();
   cleanupMemory(now);
 

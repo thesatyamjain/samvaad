@@ -9,13 +9,14 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as {
       dialogue?: Array<{ speakerName?: string; text?: string }>;
     };
-    const dialogue = Array.isArray(body.dialogue) ? body.dialogue : [];
+    const dialogue = Array.isArray(body.dialogue) ? body.dialogue.slice(0, 12) : [];
     const scriptText = dialogue
       .map(
         (t: { speakerName?: string; text?: string }) =>
-          `${t.speakerName || "Host"}: ${t.text || ""}`
+          `${String(t.speakerName || "Host").slice(0, 40)}: ${String(t.text || "").slice(0, 500)}`
       )
       .join("\n")
+      .slice(0, 4000)
       .trim();
 
     if (!scriptText) {

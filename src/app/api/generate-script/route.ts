@@ -8,13 +8,13 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   try {
     const body = (await req.json()) as Record<string, unknown>;
-    const topic = String(body.topic || "").trim();
+    const topic = String(body.topic || "").trim().slice(0, 4000);
     const languageCode = String(body.languageCode || "hi-IN");
     const tone = String(body.tone || "engaging");
-    const hostAName = String(body.hostAName || "Mohit");
-    const hostBName = String(body.hostBName || "Ritu");
+    const hostAName = String(body.hostAName || "Mohit").slice(0, 40);
+    const hostBName = String(body.hostBName || "Ritu").slice(0, 40);
     const model = String(body.model || "sarvam-105b");
-    const turns = Math.min(Math.max(Number(body.turns || 6), 2), 10);
+    const turns = Math.min(Math.max(Number(body.turns || 6), 2), 8);
 
     if (!topic) {
       return NextResponse.json(

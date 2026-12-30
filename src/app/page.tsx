@@ -96,8 +96,8 @@ export default function LandingPage() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="container py-12 sm:py-20">
-          <div className="max-w-3xl space-y-6">
+        <section className="container py-8 sm:py-20">
+          <div className="max-w-3xl space-y-5 sm:space-y-6">
             <h1 className="font-display text-3xl sm:text-5xl font-medium tracking-tight text-[var(--color-ink)] leading-[1.12]">
               Turn anything into a podcast in your language.
             </h1>
@@ -110,17 +110,17 @@ export default function LandingPage() {
               download — in 11 Indian languages.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-1">
               <Link
                 href="/studio"
-                className="ribbon-btn ribbon-btn--primary min-h-[48px] inline-flex items-center gap-2 text-sm font-medium"
+                className="w-full sm:w-auto ribbon-btn ribbon-btn--primary min-h-[48px] inline-flex items-center justify-center gap-2 text-sm font-medium"
               >
                 Create a Podcast
                 <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
               </Link>
               <Link
                 href="/demo"
-                className="ribbon-btn min-h-[48px] inline-flex items-center gap-2 text-sm font-medium"
+                className="w-full sm:w-auto ribbon-btn min-h-[48px] inline-flex items-center justify-center gap-2 text-sm font-medium"
               >
                 <Play className="h-4 w-4" strokeWidth={1.75} />
                 Watch 1-Min Demo

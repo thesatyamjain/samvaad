@@ -131,7 +131,7 @@ function InteractiveHost({
       onClick={handleClick}
       aria-label={`Interact with ${name} (${role})`}
       className={cn(
-        "group relative flex items-center gap-3.5 rounded-[var(--radius-part)] border px-3.5 py-3 text-left cursor-pointer transition-all duration-200 select-none",
+        "group relative flex items-center gap-2.5 sm:gap-3.5 rounded-[var(--radius-part)] border px-2.5 py-2 sm:px-3.5 sm:py-3 text-left cursor-pointer transition-all duration-200 select-none",
         isSpeaking
           ? "border-[var(--color-accent)] bg-[var(--color-paper)] shadow-[0_6px_18px_-6px_rgba(200,85,45,0.28)] -translate-y-0.5"
           : "border-[var(--color-rule)] bg-[var(--color-paper-2)] hover:border-[var(--color-accent)] hover:bg-[var(--color-paper)]",
@@ -487,7 +487,7 @@ export default function SamvaadMascots({
     <div
       ref={containerRef}
       aria-label="Interactive Samvaad host mascots"
-      className={cn("grid grid-cols-1 sm:grid-cols-2 gap-2.5", className)}
+      className={cn("grid grid-cols-2 gap-2 sm:gap-2.5", className)}
     >
       <InteractiveHost
         id="A"

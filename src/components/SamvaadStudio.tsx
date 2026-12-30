@@ -1170,8 +1170,8 @@ export default function SamvaadStudio() {
               </div>
             </Link>
 
-            <span className="sm:hidden text-xs font-mono-tech px-2.5 py-1 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-accent)]">
-              {ttsModelBadge}
+            <span className="sm:hidden text-[11px] font-mono-tech px-2.5 py-1 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper-2)] text-[var(--color-accent)] whitespace-nowrap shrink-0">
+              {ttsModelBadge === "Sarvam's latest TTS model" ? "Latest TTS" : ttsModelBadge}
             </span>
           </div>
 
@@ -1321,7 +1321,7 @@ export default function SamvaadStudio() {
               </div>
 
               <div className="pt-4 border-t border-[var(--color-rule)]">
-                <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2.5">
                   <label
                     htmlFor="studio-topic"
                     className="block text-sm font-medium text-[var(--color-ink-2)]"
@@ -1407,7 +1407,7 @@ export default function SamvaadStudio() {
                           void handleFetchArticleUrl();
                         }
                       }}
-                      placeholder="Or paste a news / web article link (https://...)"
+                      placeholder="Paste article link (https://...)"
                       className="w-full bg-transparent text-xs text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:outline-none"
                     />
                   </div>
@@ -2063,7 +2063,7 @@ export default function SamvaadStudio() {
                   <span className="block text-[11px] font-mono-tech uppercase tracking-[0.06em] text-[var(--color-muted)] mb-1.5">
                     1-Click Edge-Case Suite
                   </span>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
                     {LAB_STRESS_PRESETS.map((preset) => (
                       <button
                         key={preset.id}
@@ -2079,7 +2079,7 @@ export default function SamvaadStudio() {
                           setLabVerifyB(null);
                           setAbVote(null);
                         }}
-                        className="text-[11px] font-medium px-2.5 py-1 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] hover:border-[var(--color-accent)] text-[var(--color-ink-2)] cursor-pointer transition-[border-color] duration-[var(--dur-micro)]"
+                        className="shrink-0 whitespace-nowrap text-[11px] font-medium px-2.5 py-1.5 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] hover:border-[var(--color-accent)] text-[var(--color-ink-2)] cursor-pointer transition-[border-color] duration-[var(--dur-micro)]"
                       >
                         {preset.label}
                       </button>
@@ -2107,13 +2107,13 @@ export default function SamvaadStudio() {
                     className="w-full bg-transparent px-3 py-2 text-base sm:text-sm text-[var(--color-ink)] focus:outline-none resize-y"
                   />
                 </div>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
                   {EXPRESSIVE_TAGS.map((item) => (
                     <button
                       key={item.tag}
                       type="button"
                       onClick={() => insertLabTag(item.tag, item.kind)}
-                      className="text-[11px] font-mono-tech px-2 py-1 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] hover:border-[var(--color-accent)] text-[var(--color-ink-2)] cursor-pointer transition-[border-color] duration-[var(--dur-micro)]"
+                      className="shrink-0 whitespace-nowrap text-[11px] font-mono-tech px-2 py-1 rounded-[var(--radius-part)] border border-[var(--color-rule)] bg-[var(--color-paper)] hover:border-[var(--color-accent)] text-[var(--color-ink-2)] cursor-pointer transition-[border-color] duration-[var(--dur-micro)]"
                     >
                       {item.tag}
                     </button>

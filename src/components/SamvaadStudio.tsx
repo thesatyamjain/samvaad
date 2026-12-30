@@ -430,19 +430,19 @@ export default function SamvaadStudio() {
           targetLanguageCode: targetCode,
         }),
       });
-      const data = (await res.json()) as {
-        translated?: string[];
-        error?: string;
-      };
+      const data = await safeJson(res);
       if (!res.ok) throw new Error(data.error || "Translation failed");
 
       const [nextA, nextB] = getDefaultSpeakersForLanguage(targetCode);
+      const nextAName = SPEAKERS.find((s) => s.id === nextA)?.name ?? "Host A";
+      const nextBName = SPEAKERS.find((s) => s.id === nextB)?.name ?? "Host B";
       setLanguageCode(targetCode);
       setHostASpeaker(nextA);
       setHostBSpeaker(nextB);
       setDialogue((prev) =>
         prev.map((turn, i) => ({
           ...turn,
+          speakerName: turn.speaker === "B" ? nextBName : nextAName,
           text: data.translated?.[i] || turn.text,
           audioBase64: undefined,
         }))
@@ -467,11 +467,7 @@ export default function SamvaadStudio() {
         pace,
       }),
     });
-    const data = (await res.json()) as {
-      audioBase64?: string;
-      modelUsed?: string;
-      error?: string;
-    };
+    const data = await safeJson(res);
     if (!res.ok) throw new Error(data.error || "TTS failed");
     if (data.modelUsed) {
       setTtsModelBadge(
@@ -670,6 +666,9 @@ export default function SamvaadStudio() {
 
       // Pre-fetch & play the 2 live reply turns immediately
       const synthPromises = replyTurns.map((t) => synthesizeTurn(t));
+      synthPromises.forEach((p) => {
+        void p.catch(() => {});
+      });
       for (let i = 0; i < replyTurns.length; i++) {
         if (stopFlagRef.current) break;
         const synthesized = await synthPromises[i];
@@ -2330,7 +2329,7 @@ export default function SamvaadStudio() {
                                   ? "border-[var(--color-success)] text-[var(--color-success)]"
                                   : labVerifyA.status === "Warn"
                                     ? "border-[var(--color-accent)] text-[var(--color-accent)]"
-                                    : "border-[var(--color-danger)] text-[var(--color-danger)]"
+                                    : "border-[var(--color-error)] text-[var(--color-error)]"
                               }`}
                             >
                               {labVerifyA.status}
@@ -2404,7 +2403,7 @@ export default function SamvaadStudio() {
                                   ? "border-[var(--color-success)] text-[var(--color-success)]"
                                   : labVerifyB.status === "Warn"
                                     ? "border-[var(--color-accent)] text-[var(--color-accent)]"
-                                    : "border-[var(--color-danger)] text-[var(--color-danger)]"
+                                    : "border-[var(--color-error)] text-[var(--color-error)]"
                               }`}
                             >
                               {labVerifyB.status}

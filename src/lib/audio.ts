@@ -22,6 +22,7 @@ export function mergeWavBase64Clips(clips: string[]): Blob {
 
   // Extract PCM data after the 44-byte RIFF/WAVE header (or find "data" subchunk)
   const extractDataChunk = (wav: Uint8Array): Uint8Array => {
+    const wavView = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
     let offset = 12;
     while (offset + 8 <= wav.length) {
       const id = String.fromCharCode(
@@ -30,15 +31,13 @@ export function mergeWavBase64Clips(clips: string[]): Blob {
         wav[offset + 2],
         wav[offset + 3]
       );
-      const size =
-        wav[offset + 4] |
-        (wav[offset + 5] << 8) |
-        (wav[offset + 6] << 16) |
-        (wav[offset + 7] << 24);
+      const size = wavView.getUint32(offset + 4, true);
       if (id === "data") {
-        return wav.slice(offset + 8, offset + 8 + size);
+        return wav.slice(offset + 8, Math.min(wav.length, offset + 8 + size));
       }
-      offset += 8 + size;
+      const paddedSize = size + (size % 2);
+      if (paddedSize <= 0) break;
+      offset += 8 + paddedSize;
     }
     return wav.slice(44);
   };
